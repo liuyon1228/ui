@@ -1,0 +1,46 @@
+appId: ${APP_ID_IOS}
+tags:
+  - dynamic
+  - full
+---
+# ============================================================
+# 动态配置下发测试: Banner 运营位
+# 验证: 服务端动态下发的 Banner 配置能正确展示
+# 场景: 运营 Banner 由后端配置下发，需验证:
+#   1. Banner 区域可见
+#   2. 可以左右滑动切换
+#   3. 点击 Banner 能跳转
+# ============================================================
+
+- runFlow: ../common/login.yaml
+
+- assertVisible: "首页"
+
+# 等待 Banner 区域加载（依赖远程配置下发）
+- extendedWaitUntil:
+    visible:
+      id: "home_banner"
+    timeout: 30000
+
+- takeScreenshot: "banner_initial"
+
+# 左滑切换 Banner
+- swipe:
+    start: "90%, 25%"
+    end: "10%, 25%"
+    duration: 300
+
+- takeScreenshot: "banner_swiped"
+
+# 点击 Banner 验证跳转
+- tapOn:
+    id: "home_banner"
+
+- extendedWaitUntil:
+    visible:
+      id: "banner_detail"
+    timeout: 10000
+
+- takeScreenshot: "banner_detail_page"
+
+- back

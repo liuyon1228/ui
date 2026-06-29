@@ -1,0 +1,48 @@
+appId: ${APP_ID_IOS}
+tags:
+  - dynamic
+  - full
+---
+# ============================================================
+# 动态配置下发测试: A/B 实验功能
+# 验证: A/B 实验配置下发后 UI 按预期展示
+# 场景: 服务端通过配置下发控制某个功能入口的显示/隐藏
+#        测试不关心命中哪个实验组，只验证 UI 稳定性
+# ============================================================
+
+- runFlow: ../common/login.yaml
+
+- assertVisible: "首页"
+
+# 等待首页动态配置加载完毕
+- extendedWaitUntil:
+    visible:
+      id: "home_content_loaded"
+    timeout: 30000
+
+# 使用条件分支处理 A/B 实验的不同分组
+# 实验组 A: 显示新功能入口
+- runFlow:
+    when:
+      visible:
+        id: "new_feature_entry"
+    commands:
+      - takeScreenshot: "ab_test_group_a"
+      - tapOn:
+          id: "new_feature_entry"
+      - extendedWaitUntil:
+          visible:
+            id: "new_feature_page"
+          timeout: 10000
+      - takeScreenshot: "new_feature_page"
+      - back
+
+# 实验组 B: 显示旧版入口
+- runFlow:
+    when:
+      visible:
+        id: "old_feature_entry"
+    commands:
+      - takeScreenshot: "ab_test_group_b"
+
+- takeScreenshot: "ab_test_final_state"

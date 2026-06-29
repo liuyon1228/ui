@@ -1,0 +1,148 @@
+appId: ${APP_ID_IOS}
+tags:
+  - smoke
+  - dynamic
+---
+# Apple 登录 + 注销 (无人值守版)
+# 系统弹窗(SpringBoard 进程)无法通过 WDA 元素定位
+# 使用 OCR 识别按钮位置进行动态坐标点击，Face ID fallback 使用固定坐标循环
+
+- stopApp:
+    appId: ${APP_ID_IOS}
+- launchApp:
+    appId: ${APP_ID_IOS}
+
+- extendedWaitUntil:
+    visible: "SoulChill"
+    timeout: 10000
+- takeScreenshot: "01_app_launched"
+
+# ==================== 阶段 1: 清理残留状态 ====================
+- runScript: ../common/check_ui.js
+- evalScript: ${console.log('[phase1] page=' + output.page.name + ' popups=' + output.popups.list)}
+
+- runFlow:
+    when:
+      true: ${!output.page.isLoginPage}
+    commands:
+      - repeat:
+          times: 8
+          commands:
+            - runFlow: ../common/handle_page.yaml
+            - runFlow: ../common/dismiss_popup.yaml
+      - runScript: ../common/check_ui.js
+      - evalScript: ${console.log('[phase1-cleaned] page=' + output.page.name + ' popups=' + output.popups.list)}
+      - runFlow:
+          when:
+            true: ${output.page.isHome}
+          commands:
+            - takeScreenshot: "02_home_before_delete"
+            - runFlow: ../common/delete_account.yaml
+
+# ==================== 阶段 2: Apple 登录 (无人值守) ====================
+- extendedWaitUntil:
+    visible:
+      id: "login_apple_button"
+    timeout: 10000
+- takeScreenshot: "03_on_login_page"
+
+# 2a. 点击 Apple 登录按钮
+- tapOn:
+    id: "login_apple_button"
+- runScript:
+    file: ../common/sleep.js
+    env:
+      SLEEP_MS: "3000"
+
+# 2b. OCR 查找系统弹窗"登录"按钮并动态坐标点击
+- runScript:
+    file: ../common/ocr_find.js
+    env:
+      OCR_TEXT: "登录"
+- evalScript: "${console.log('[ocr] 登录 found=' + output.found + ' x=' + output.x + ' y=' + output.y)}"
+- tapOn:
+    point: "${output.x},${output.y}"
+- runScript:
+    file: ../common/sleep.js
+    env:
+      SLEEP_MS: "3000"
+- takeScreenshot: "04_faceid_triggered"
+
+# 2c. 多次点击"面容 ID"图标区域，触发 fallback 到"通过密码登录"
+- repeat:
+    times: 10
+    commands:
+      - tapOn:
+          point: "50%,93%"
+      - runScript:
+          file: ../common/sleep.js
+          env:
+            SLEEP_MS: "3000"
+
+# 2d. OCR 查找"通过密码登录"按钮并动态坐标点击
+- runScript:
+    file: ../common/ocr_find.js
+    env:
+      OCR_TEXT: "通过密码登录"
+- evalScript: "${console.log('[ocr] 通过密码登录 found=' + output.found + ' x=' + output.x + ' y=' + output.y)}"
+- tapOn:
+    point: "${output.x},${output.y}"
+- runScript:
+    file: ../common/sleep.js
+    env:
+      SLEEP_MS: "3000"
+
+# 2e. OCR 查找 passcode 键盘上的 "0" 并输入 000000
+- runScript:
+    file: ../common/ocr_find.js
+    env:
+      OCR_TEXT: "0"
+- evalScript: "${console.log('[ocr] key-0 found=' + output.found + ' x=' + output.x + ' y=' + output.y)}"
+- tapOn:
+    point: "${output.x},${output.y}"
+- tapOn:
+    point: "${output.x},${output.y}"
+- tapOn:
+    point: "${output.x},${output.y}"
+- tapOn:
+    point: "${output.x},${output.y}"
+- tapOn:
+    point: "${output.x},${output.y}"
+- tapOn:
+    point: "${output.x},${output.y}"
+
+- runScript:
+    file: ../common/sleep.js
+    env:
+      SLEEP_MS: "5000"
+- takeScreenshot: "04b_after_passcode"
+
+# ==================== 阶段 3: 等待进入首页 ====================
+- repeat:
+    times: 8
+    commands:
+      - runFlow: ../common/handle_page.yaml
+      - runFlow: ../common/dismiss_popup.yaml
+
+# 验证登录成功
+- extendedWaitUntil:
+    visible:
+      id: "home_page"
+    timeout: 15000
+- takeScreenshot: "05_login_success"
+
+# ==================== 阶段 4: 注销账号 ====================
+- runFlow: ../common/handle_page.yaml
+- runFlow: ../common/dismiss_popup.yaml
+
+- runFlow: ../common/delete_account.yaml
+- takeScreenshot: "06_delete_success"
+
+# 验证回到登录页
+- extendedWaitUntil:
+    visible:
+      id: "login_phone_button"
+    timeout: 10000
+- takeScreenshot: "07_back_to_login"
+- assertVisible:
+    id: "login_apple_button"

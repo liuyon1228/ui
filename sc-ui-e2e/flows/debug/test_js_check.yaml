@@ -1,0 +1,122 @@
+appId: ${APP_ID_IOS}
+tags:
+  - debug
+---
+# ============================================================
+# 纯 JS 方案验证: 用 check_ui.js + when:true 替代 when:visible
+# 目标: 验证 check_ui.js 在无 while:notVisible 条件下正常工作
+# ============================================================
+
+- launchApp:
+    appId: ${APP_ID_IOS}
+
+- extendedWaitUntil:
+    visible: "SoulChill"
+    timeout: 10000
+- takeScreenshot: "app_launched"
+
+# 第一步: 获取当前 UI 状态
+- runScript: ../common/check_ui.js
+- evalScript: ${console.log('INIT srcLen=' + output.srcLen + ' page=' + output.page.name + ' popups=' + output.popups.list)}
+
+# 第二步: 循环处理各种状态 (不用 while:notVisible, 纯 times 循环)
+- repeat:
+    times: 10
+    commands:
+      # 获取最新 UI 状态
+      - runScript: ../common/check_ui.js
+      - evalScript: ${console.log('LOOP srcLen=' + output.srcLen + ' page=' + output.page.name + ' popups=' + output.popups.list)}
+
+      # 弹窗处理
+      - runFlow:
+          when:
+            true: ${output.hasFreeDraw}
+          commands:
+            - evalScript: ${console.log('>>> CLOSING WEBVIEW POPUP')}
+            - takeScreenshot: "popup_webview"
+            - tapOn:
+                point: "92%, 19%"
+            - runScript:
+                file: ../common/sleep.js
+                env:
+                  SLEEP_MS: "2000"
+
+      - runFlow:
+          when:
+            true: ${output.popups.hasSkip}
+          commands:
+            - evalScript: ${console.log('>>> TAPPING SKIP')}
+            - tapOn: "跳过"
+
+      - runFlow:
+          when:
+            true: ${output.popups.hasAllow}
+          commands:
+            - evalScript: ${console.log('>>> TAPPING ALLOW')}
+            - tapOn: "允许"
+
+      # 注册引导
+      - runFlow:
+          when:
+            true: ${output.page.isRegisterInfo}
+          commands:
+            - evalScript: ${console.log('>>> REG INFO SKIP')}
+            - tapOn:
+                id: "register_info_skip"
+
+      - runFlow:
+          when:
+            true: ${output.page.isRegisterFinish}
+          commands:
+            - evalScript: ${console.log('>>> REG FINISH SKIP')}
+            - tapOn:
+                id: "register_finish_skip"
+
+      - runFlow:
+          when:
+            true: ${output.page.hasChoice}
+          commands:
+            - evalScript: ${console.log('>>> SOUL TEST')}
+            - tapOn:
+                id: "soul_test_choice_0"
+                index: 0
+            - runScript:
+                file: ../common/sleep.js
+                env:
+                  SLEEP_MS: "1000"
+            - tapOn:
+                id: "soul_test_choice_0"
+                index: 0
+            - runScript:
+                file: ../common/sleep.js
+                env:
+                  SLEEP_MS: "1000"
+            - tapOn:
+                id: "soul_test_choice_0"
+                index: 0
+            - runScript:
+                file: ../common/sleep.js
+                env:
+                  SLEEP_MS: "1000"
+            - tapOn:
+                id: "soul_test_choice_0"
+                index: 0
+
+      - runFlow:
+          when:
+            true: ${output.page.hasGoHome}
+          commands:
+            - evalScript: ${console.log('>>> GO HOME')}
+            - tapOn:
+                id: "soul_test_go_home"
+            - runScript: ../common/sleep_5s.js
+
+      - runScript:
+          file: ../common/sleep.js
+          env:
+            SLEEP_MS: "500"
+
+# 最终状态
+- runScript: ../common/check_ui.js
+- evalScript: ${console.log('FINAL srcLen=' + output.srcLen + ' page=' + output.page.name + ' popups=' + output.popups.list)}
+- takeScreenshot: "final_state"

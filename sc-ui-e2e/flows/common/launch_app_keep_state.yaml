@@ -1,0 +1,8 @@
+appId: ${APP_ID_IOS}
+tags:
+  - util
+---
+# 通用启动流程 - 保持状态启动 App (用于测试持久化数据)
+- launchApp:
+    appId: ${APP_ID_IOS}
+    clearState: false

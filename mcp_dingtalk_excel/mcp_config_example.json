@@ -1,0 +1,16 @@
+{
+    "mcpServers": {
+        "dingtalk-excel": {
+            "command": "python3",
+            "args": [
+                "~/Documents/AIGC/cursor-mcp/mcp_dingtalk_excel/server_read.py"
+            ],
+            "env": {
+                "DINGTALK_AEGIS_KEY": "aegis里的key",
+                "DINGTALK_AEGIS_SECRET": "aegis里的secret",
+                "DINGTALK_WORKID": "你的工号",
+                "DINGTALK_EXCEL_OUTPUT_DIR": "~/Documents/cursor-mcp/dingExcel"
+            }
+        }
+    }
+}

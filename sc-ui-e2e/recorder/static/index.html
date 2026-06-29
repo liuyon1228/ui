@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Case Recorder - SoulChill E2E</title>
+<style>
+:root {
+  --bg: #0f172a; --surface: #1e293b; --surface2: #334155;
+  --border: #475569; --text: #e2e8f0; --text2: #94a3b8;
+  --primary: #3b82f6; --primary-hover: #2563eb;
+  --success: #22c55e; --danger: #ef4444; --warn: #f59e0b;
+  --radius: 8px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background:var(--bg); color:var(--text); height:100vh; overflow:hidden; }
+.layout { display:grid; grid-template-columns:auto 280px 1fr; grid-template-rows:48px 1fr; height:100vh; }
+.header { grid-column:1/-1; background:var(--surface); border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; padding:0 16px; }
+.header h1 { font-size:16px; font-weight:600; }
+.header .controls { display:flex; gap:8px; align-items:center; }
+.btn { padding:6px 14px; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface2); color:var(--text); cursor:pointer; font-size:13px; transition:all .15s; }
+.btn:hover { background:var(--border); }
+.btn.primary { background:var(--primary); border-color:var(--primary); }
+.btn.primary:hover { background:var(--primary-hover); }
+.btn.danger { background:var(--danger); border-color:var(--danger); }
+.btn.success { background:var(--success); border-color:var(--success); color:#000; }
+.status { font-size:12px; padding:4px 10px; border-radius:12px; }
+.status.recording { background:var(--danger); animation:pulse 1.5s infinite; }
+.status.stopped { background:var(--surface2); }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.6} }
+
+.device-panel { grid-row:2; display:flex; flex-direction:column; align-items:center; justify-content:center; background:var(--bg); padding:8px; position:relative; overflow:hidden; }
+.device-frame { position:relative; cursor:crosshair; border:2px solid var(--border); border-radius:12px; overflow:hidden; }
+.device-frame.busy { cursor: wait; opacity: 0.85; }
+.device-frame.busy::after {
+  content: ''; position: absolute; inset: 0; background: rgba(59,130,246,0.08);
+  pointer-events: none;
+}
+.device-frame img { display:block; max-height:calc(100vh - 80px); width:auto; }
+.device-frame canvas { position:absolute; top:0; left:0; pointer-events:none; }
+.click-indicator { position:absolute; width:24px; height:24px; border:2px solid var(--primary); border-radius:50%; transform:translate(-50%,-50%); pointer-events:none; animation:clickRipple .6s ease-out forwards; }
+@keyframes clickRipple { 0%{transform:translate(-50%,-50%) scale(.5);opacity:1} 100%{transform:translate(-50%,-50%) scale(2);opacity:0} }
+
+.sidebar { grid-row:2; background:var(--surface); border-left:1px solid var(--border); border-right:1px solid var(--border); display:flex; flex-direction:column; overflow:hidden; }
+.sidebar h3 { font-size:13px; font-weight:600; padding:10px 12px; border-bottom:1px solid var(--border); color:var(--text2); text-transform:uppercase; letter-spacing:.5px; }
+.mode-selector { padding:8px 12px; display:flex; gap:4px; flex-wrap:wrap; border-bottom:1px solid var(--border); }
+.mode-btn { padding:4px 10px; border-radius:var(--radius); border:1px solid var(--border); background:transparent; color:var(--text2); cursor:pointer; font-size:12px; }
+.mode-btn.active { background:var(--primary); border-color:var(--primary); color:#fff; }
+
+.element-info { padding:10px 12px; border-bottom:1px solid var(--border); font-size:12px; min-height:80px; }
+.element-info .label { color:var(--text2); }
+.element-info .value { color:var(--text); word-break:break-all; }
+.strategy-list { padding:6px 0; }
+.strategy-item { display:flex; align-items:center; gap:6px; padding:3px 12px; cursor:pointer; font-size:12px; }
+.strategy-item:hover { background:var(--surface2); }
+.strategy-item input[type=radio] { accent-color:var(--primary); }
+.strategy-item .badge { font-size:10px; padding:1px 6px; border-radius:4px; }
+.badge.high { background:#166534; color:#86efac; }
+.badge.medium { background:#854d0e; color:#fde047; }
+.badge.low { background:#7f1d1d; color:#fca5a5; }
+
+.input-row { padding:8px 12px; display:flex; gap:6px; border-bottom:1px solid var(--border); }
+.input-row input { flex:1; padding:5px 8px; background:var(--bg); border:1px solid var(--border); border-radius:var(--radius); color:var(--text); font-size:12px; }
+
+.steps-list { flex:1; overflow-y:auto; padding:4px 0; }
+.step-item { display:flex; align-items:center; gap:6px; padding:5px 12px; font-size:12px; border-bottom:1px solid transparent; }
+.step-item:hover { background:var(--surface2); }
+.step-item .idx { color:var(--text2); min-width:18px; }
+.step-item .act { color:var(--primary); font-weight:500; }
+.step-item .loc { color:var(--text); flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.step-item .del { cursor:pointer; color:var(--danger); opacity:.6; font-size:14px; }
+.step-item .del:hover { opacity:1; }
+
+.code-panel { grid-row:2; display:flex; flex-direction:column; overflow:hidden; }
+.code-tabs { display:flex; border-bottom:1px solid var(--border); background:var(--surface); }
+.code-tab { padding:8px 16px; cursor:pointer; font-size:13px; color:var(--text2); border-bottom:2px solid transparent; }
+.code-tab.active { color:var(--text); border-bottom-color:var(--primary); }
+.code-area { flex:1; overflow:auto; padding:12px; }
+.code-area pre { font-family:'SF Mono','Fira Code',monospace; font-size:12px; line-height:1.6; color:var(--text); white-space:pre-wrap; word-break:break-all; }
+
+.export-bar { padding:8px 12px; border-top:1px solid var(--border); background:var(--surface); display:flex; gap:8px; align-items:center; }
+.export-bar input { flex:1; padding:5px 8px; background:var(--bg); border:1px solid var(--border); border-radius:var(--radius); color:var(--text); font-size:12px; }
+
+.toast { position:fixed; bottom:20px; right:20px; padding:10px 18px; border-radius:var(--radius); font-size:13px; z-index:999; animation:fadeIn .2s; }
+.toast.success { background:var(--success); color:#000; }
+.toast.error { background:var(--danger); color:#fff; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+
+.assert-overlay { position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,.5); z-index:900; display:flex; align-items:center; justify-content:center; animation:fadeIn .15s; }
+.assert-panel { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:0; width:380px; max-height:70vh; display:flex; flex-direction:column; box-shadow:0 12px 40px rgba(0,0,0,.4); }
+.assert-panel-header { padding:14px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.assert-panel-header h3 { font-size:14px; font-weight:600; margin:0; color:var(--warn); }
+.assert-panel-header .close-btn { background:none; border:none; color:var(--text2); cursor:pointer; font-size:18px; padding:0 4px; }
+.assert-panel-body { flex:1; overflow-y:auto; padding:8px 0; }
+.assert-item { display:flex; align-items:center; gap:8px; padding:8px 16px; cursor:pointer; font-size:13px; transition:background .1s; }
+.assert-item:hover { background:var(--surface2); }
+.assert-item input[type=checkbox] { accent-color:var(--primary); flex-shrink:0; }
+.assert-item .assert-type { font-size:10px; padding:2px 6px; border-radius:4px; font-weight:600; }
+.assert-item .assert-type.id { background:#1e3a5f; color:#60a5fa; }
+.assert-item .assert-type.text { background:#3f2e1a; color:#fbbf24; }
+.assert-item .assert-value { flex:1; word-break:break-all; }
+.assert-item .assert-elem-type { color:var(--text2); font-size:11px; }
+.assert-panel-footer { padding:10px 16px; border-top:1px solid var(--border); display:flex; gap:8px; justify-content:flex-end; }
+.assert-panel-hint { padding:0 16px 8px; font-size:11px; color:var(--text2); }
+
+.step-insert { text-align:center; padding:1px 0; opacity:0; transition:opacity .15s; }
+.step-insert:hover { opacity:1 !important; }
+.steps-list:hover .step-insert { opacity:.5; }
+.step-insert button { background:none; border:1px dashed var(--border); color:var(--text2); font-size:11px; cursor:pointer; padding:1px 10px; border-radius:4px; }
+.step-insert button:hover { border-color:var(--primary); color:var(--primary); }
+
+.step-item .edit-btn { cursor:pointer; color:var(--text2); opacity:.4; font-size:12px; margin-right:2px; }
+.step-item .edit-btn:hover { opacity:1; color:var(--primary); }
+
+.edit-overlay { position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,.5); z-index:900; display:flex; align-items:center; justify-content:center; animation:fadeIn .15s; }
+.edit-panel { background:var(--surface); border:1px solid var(--border); border-radius:12px; width:400px; box-shadow:0 12px 40px rgba(0,0,0,.4); }
+.edit-panel-header { padding:14px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.edit-panel-header h3 { font-size:14px; font-weight:600; margin:0; }
+.edit-panel-header .close-btn { background:none; border:none; color:var(--text2); cursor:pointer; font-size:18px; padding:0 4px; }
+.edit-panel-body { padding:12px 16px; display:flex; flex-direction:column; gap:10px; }
+.edit-panel-body label { font-size:12px; color:var(--text2); display:flex; flex-direction:column; gap:4px; }
+.edit-panel-body select, .edit-panel-body input, .edit-panel-body textarea {
+  padding:6px 8px; background:var(--bg); border:1px solid var(--border); border-radius:var(--radius); color:var(--text); font-size:12px; font-family:inherit;
+}
+.edit-panel-body textarea { min-height:60px; resize:vertical; font-family:'SF Mono','Fira Code',monospace; }
+.edit-panel-footer { padding:10px 16px; border-top:1px solid var(--border); display:flex; gap:8px; justify-content:flex-end; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <!-- Header -->
+  <div class="header">
+    <h1>Case Recorder</h1>
+    <div class="controls">
+      <span id="statusBadge" class="status stopped">Stopped</span>
+      <button id="btnStart" class="btn primary" onclick="startRecording()">Start</button>
+      <button id="btnStop" class="btn danger" onclick="stopRecording()" style="display:none">Stop</button>
+      <button class="btn" onclick="clearSteps()">Clear</button>
+    </div>
+  </div>
+
+  <!-- Device Mirror -->
+  <div class="device-panel">
+    <div class="device-frame" id="deviceFrame">
+      <img id="screenImg" src="" alt="Device Screen" draggable="false">
+      <canvas></canvas>
+    </div>
+    <div style="font-size:11px;color:var(--text2);margin-top:4px" id="deviceMeta"></div>
+  </div>
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <h3>Mode</h3>
+    <div class="mode-selector">
+      <button class="mode-btn active" data-mode="tap" onclick="setMode('tap',this)">Tap</button>
+      <button class="mode-btn" data-mode="swipe" onclick="setMode('swipe',this)">Swipe</button>
+      <button class="mode-btn" data-mode="input" onclick="setMode('input',this)">Input</button>
+      <button class="mode-btn" data-mode="back" onclick="setMode('back',this)">Back</button>
+      <button class="mode-btn" data-mode="wait" onclick="setMode('wait',this)">Wait</button>
+      <button class="mode-btn" data-mode="assert" onclick="setMode('assert',this)">Assert</button>
+      <button class="mode-btn" data-mode="sleep" onclick="setMode('sleep',this)">Sleep</button>
+      <button class="mode-btn" style="background:var(--warn);border-color:var(--warn);color:#000;font-weight:600" onclick="openPageAssert()">+ Page</button>
+    </div>
+    <div style="padding:4px 12px;display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--border)">
+      <label style="font-size:11px;color:var(--text2);cursor:pointer;display:flex;align-items:center;gap:4px">
+        <input type="checkbox" id="autoAssertToggle" style="accent-color:var(--warn)">
+        操作后自动弹出断言建议
+      </label>
+    </div>
+
+    <div id="inputRow" class="input-row" style="display:none">
+      <input id="inputText" placeholder="Text to input..." onkeydown="if(event.key==='Enter')doInput()">
+      <button class="btn primary" onclick="doInput()">Send</button>
+    </div>
+    <div id="sleepRow" class="input-row" style="display:none">
+      <input id="sleepSeconds" type="number" value="5" min="1" max="60" style="width:60px" placeholder="seconds">
+      <span style="font-size:12px;color:var(--text2)">秒</span>
+      <button class="btn primary" onclick="doSleep()">Add Sleep</button>
+    </div>
+
+    <h3>Element</h3>
+    <div class="element-info" id="elementInfo">
+      <div style="color:var(--text2)">Click on the device screen to inspect elements</div>
+    </div>
+    <div class="strategy-list" id="strategyList"></div>
+
+    <h3>Steps (<span id="stepCount">0</span>)</h3>
+    <div class="steps-list" id="stepsList"></div>
+  </div>
+
+  <!-- Code Preview -->
+  <div class="code-panel">
+    <div class="code-tabs">
+      <div class="code-tab active" data-lang="yaml" onclick="setCodeTab('yaml',this)">YAML</div>
+      <div class="code-tab" data-lang="pycase" onclick="setCodeTab('pycase',this)">Python</div>
+    </div>
+    <div class="code-area">
+      <pre id="codePreview">Start recording to see generated code...</pre>
+    </div>
+    <div class="export-bar">
+      <input id="savePath" placeholder="File name (e.g. test_live)">
+      <button class="btn success" onclick="saveToFile()">Save</button>
+      <button class="btn" onclick="copyCode()">Copy</button>
+      <button class="btn" id="runTestBtn" onclick="runTest()" style="background:#e67e22;color:#fff" title="Save & Run test">▶ Run</button>
+      <button class="btn" id="runExistingBtn" onclick="runExisting()" style="background:#8e44ad;color:#fff" title="Run existing file (no save)">▶ Run File</button>
+      <button class="btn" id="stopTestBtn" onclick="stopTest()" style="background:#c0392b;color:#fff;display:none">■ Stop</button>
+    </div>
+    <div id="testOutput" style="display:none;margin-top:8px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+        <span id="testStatus" style="font-size:13px;color:#aaa">Idle</span>
+      </div>
+      <pre id="testLog" style="background:#111;color:#0f0;padding:8px;border-radius:4px;max-height:200px;overflow-y:auto;font-size:11px;white-space:pre-wrap;word-break:break-all"></pre>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '';
+let ws = null;
+let mode = 'tap';
+let codeLang = 'yaml';
+let selectedStrategy = null;
+let userOverrodeStrategy = false;
+let currentElement = null;
+let swipeStart = null;
+let screenW = 393, screenH = 852;
+let hoverTimer = null;
+let isHovering = false;
+let highlightCanvas = null;
+let highlightCtx = null;
+let pressTimer = null;
+let pressStart = null;
+const LONG_PRESS_MS = 500;
+let _connWatchTimer = null;
+let _mjpegRetryTimer = null;
+let _actionBusy = false;
+let _lastHoverPick = null;
+let _connRecovering = false;
+let _connFailStreak = 0;
+let _lastRecoverAt = 0;
+const CONN_FAIL_THRESHOLD = 3;
+const CONN_RECOVER_COOLDOWN_MS = 90000;
+const CONN_WATCH_INTERVAL_MS = 15000;
+
+// ── MJPEG screen stream ──────────────────────────────
+function startMjpeg() {
+  clearTimeout(_mjpegRetryTimer);
+  img.onerror = () => {
+    clearTimeout(_mjpegRetryTimer);
+    _mjpegRetryTimer = setTimeout(() => {
+      img.src = `${API}/api/mjpeg?t=${Date.now()}`;
+    }, 4000);
+  };
+  img.src = `${API}/api/mjpeg?t=${Date.now()}`;
+  fetchDeviceMeta();
+}
+
+async function recoverConnection() {
+  if (_connRecovering) return;
+  const now = Date.now();
+  if (now - _lastRecoverAt < CONN_RECOVER_COOLDOWN_MS) return;
+  _connRecovering = true;
+  _lastRecoverAt = now;
+  try {
+    showToast('设备连接中断，正在恢复...', 'error');
+    await apiPost('/api/serve/restart', {});
+    await new Promise(r => setTimeout(r, 3000));
+    startMjpeg();
+    await fetchDeviceMeta();
+    _connFailStreak = 0;
+    showToast('设备连接已恢复', 'success');
+  } catch (e) {
+    showToast('恢复失败，请运行 ./scripts/start_recording.sh', 'error');
+  } finally {
+    _connRecovering = false;
+  }
+}
+
+function startConnWatch() {
+  stopConnWatch();
+  _connWatchTimer = setInterval(async () => {
+    const status = await apiGet('/api/connection/health');
+    if (!status || status.test_running || status.serve_restarting) {
+      _connFailStreak = 0;
+      return;
+    }
+    if (status.ok) {
+      _connFailStreak = 0;
+      return;
+    }
+    _connFailStreak += 1;
+    if (_connFailStreak >= CONN_FAIL_THRESHOLD && (status.needs_recovery || !status.wda)) {
+      await recoverConnection();
+    }
+  }, CONN_WATCH_INTERVAL_MS);
+}
+
+function stopConnWatch() {
+  if (_connWatchTimer) {
+    clearInterval(_connWatchTimer);
+    _connWatchTimer = null;
+  }
+}
+
+async function fetchDeviceMeta() {
+  try {
+    const info = await apiGet('/api/device');
+    screenW = info.screenWidth || info.windowWidth || 393;
+    screenH = info.screenHeight || info.windowHeight || 852;
+    document.getElementById('deviceMeta').textContent = `${screenW}x${screenH}`;
+  } catch (e) {
+    setTimeout(fetchDeviceMeta, 5000);
+  }
+}
+
+// ── Device elements ──────────────────────────────────
+const frame = document.getElementById('deviceFrame');
+const img = document.getElementById('screenImg');
+
+startMjpeg();
+
+function ensureCanvas() {
+  if (!highlightCanvas) {
+    highlightCanvas = frame.querySelector('canvas');
+  }
+  if (!highlightCanvas) return;
+  const r = img.getBoundingClientRect();
+  if (highlightCanvas.width !== r.width || highlightCanvas.height !== r.height) {
+    highlightCanvas.width = r.width;
+    highlightCanvas.height = r.height;
+  }
+  highlightCtx = highlightCanvas.getContext('2d');
+}
+
+function drawHighlight(elem) {
+  ensureCanvas();
+  if (!highlightCtx || !elem) return;
+  const r = img.getBoundingClientRect();
+  if (r.width === 0 || r.height === 0) return;
+  const scaleX = r.width / screenW;
+  const scaleY = r.height / screenH;
+  const x = elem.x * scaleX;
+  const y = elem.y * scaleY;
+  const w = elem.width * scaleX;
+  const h = elem.height * scaleY;
+  highlightCtx.clearRect(0, 0, highlightCanvas.width, highlightCanvas.height);
+  highlightCtx.strokeStyle = '#f59e0b';
+  highlightCtx.lineWidth = 2;
+  highlightCtx.setLineDash([4, 3]);
+  highlightCtx.strokeRect(x, y, w, h);
+  highlightCtx.fillStyle = 'rgba(245, 158, 11, 0.15)';
+  highlightCtx.fillRect(x, y, w, h);
+  const label = elem.name || elem.label || elem.type.replace('XCUIElementType', '');
+  if (label) {
+    highlightCtx.setLineDash([]);
+    highlightCtx.font = '11px -apple-system, sans-serif';
+    const tw = highlightCtx.measureText(label).width + 8;
+    const lx = Math.min(x, highlightCanvas.width - tw);
+    const ly = Math.max(y - 18, 0);
+    highlightCtx.fillStyle = 'rgba(245, 158, 11, 0.9)';
+    highlightCtx.fillRect(lx, ly, tw, 16);
+    highlightCtx.fillStyle = '#000';
+    highlightCtx.fillText(label, lx + 4, ly + 12);
+  }
+}
+
+function clearHighlight() {
+  if (highlightCtx && highlightCanvas) {
+    highlightCtx.clearRect(0, 0, highlightCanvas.width, highlightCanvas.height);
+  }
+}
+
+frame.addEventListener('mousedown', (e) => {
+  if (mode === 'swipe') {
+    const r = img.getBoundingClientRect();
+    swipeStart = { x: (e.clientX - r.left) / r.width * 100, y: (e.clientY - r.top) / r.height * 100 };
+    return;
+  }
+  if (mode === 'tap') {
+    pressStart = Date.now();
+  }
+});
+
+frame.addEventListener('mouseup', async (e) => {
+  if (_actionBusy) return;
+  const r = img.getBoundingClientRect();
+  if (r.width === 0 || r.height === 0) return;
+  const xPct = (e.clientX - r.left) / r.width * 100;
+  const yPct = (e.clientY - r.top) / r.height * 100;
+  if (xPct < 0 || xPct > 100 || yPct < 0 || yPct > 100) return;
+
+  const isLongPress = mode === 'tap' && pressStart && (Date.now() - pressStart >= LONG_PRESS_MS);
+  pressStart = null;
+  const pointStr = `${xPct.toFixed(0)}%,${yPct.toFixed(0)}%`;
+
+  if (mode === 'swipe' && swipeStart) {
+    const dx = xPct - swipeStart.x, dy = yPct - swipeStart.y;
+    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+      const s = `${swipeStart.x.toFixed(0)}%,${swipeStart.y.toFixed(0)}%`;
+      const end = `${xPct.toFixed(0)}%,${yPct.toFixed(0)}%`;
+      const swipeResult = await apiPost('/api/action/swipe', { start: s, end: end, duration: 500 });
+      swipeStart = null;
+      refreshSteps();
+      if (document.getElementById('autoAssertToggle').checked
+          && swipeResult && swipeResult.assert_suggestions && swipeResult.assert_suggestions.length > 0) {
+        showAssertSuggestions(swipeResult.assert_suggestions, swipeResult.page_ids || []);
+      }
+      return;
+    }
+    swipeStart = null;
+  }
+
+  showClickIndicator(e.clientX - r.left, e.clientY - r.top);
+  clearTimeout(hoverTimer);
+  isHovering = false;
+  clearHighlight();
+
+  _actionBusy = true;
+  frame.classList.add('busy');
+  try {
+    const useCached =
+      _lastHoverPick &&
+      Math.abs(_lastHoverPick.x - xPct) < 3 &&
+      Math.abs(_lastHoverPick.y - yPct) < 3 &&
+      _lastHoverPick.data;
+    if (useCached) {
+      currentElement = _lastHoverPick.data;
+      renderElementInfo(_lastHoverPick.data);
+      if (!userOverrodeStrategy) {
+        selectedStrategy = _lastHoverPick.data.strategies?.find(s => s.recommended)
+          || _lastHoverPick.data.strategies?.[0];
+      }
+    } else {
+      await pickElement(xPct, yPct);
+    }
+
+    if (!selectedStrategy) return;
+    const locator = {};
+    locator[selectedStrategy.type] = selectedStrategy.value;
+    if (selectedStrategy.index !== undefined) {
+      locator.index = selectedStrategy.index;
+    }
+
+    let result = null;
+    if (mode === 'tap') {
+      result = await apiPost('/api/action/tap', {
+        locator, long_press: isLongPress, fallback_point: pointStr,
+      });
+    } else if (mode === 'wait') {
+      result = await apiPost('/api/action/wait', { locator, timeout: 5000 });
+    } else if (mode === 'assert') {
+      result = await apiPost('/api/action/assert_visible', { locator });
+    } else if (mode === 'back') {
+      result = await apiPost('/api/action/back', {});
+    }
+
+    if (result && result.success === false) {
+      showToast('操作失败: ' + (result.error || 'unknown'), 'error');
+      return;
+    }
+
+    userOverrodeStrategy = false;
+
+    if (mode === 'back' || mode === 'wait' || mode === 'assert') {
+      const tapBtn = document.querySelector('.mode-btn[data-mode="tap"]');
+      if (tapBtn) setMode('tap', tapBtn);
+    }
+
+    refreshSteps();
+
+    if (document.getElementById('autoAssertToggle').checked) {
+      _pollAssertSuggestions();
+    }
+  } finally {
+    _actionBusy = false;
+    frame.classList.remove('busy');
+  }
+});
+
+async function _pollAssertSuggestions(retries = 10, interval = 500) {
+  for (let i = 0; i < retries; i++) {
+    await new Promise(r => setTimeout(r, interval));
+    try {
+      const resp = await fetch('/api/action/suggestions');
+      const data = await resp.json();
+      if (data.ready && data.assert_suggestions && data.assert_suggestions.length > 0) {
+        showAssertSuggestions(data.assert_suggestions, data.page_ids || []);
+        return;
+      }
+      if (data.ready) return;
+    } catch (e) { /* retry */ }
+  }
+}
+
+function showClickIndicator(x, y) {
+  const el = document.createElement('div');
+  el.className = 'click-indicator';
+  el.style.left = x + 'px'; el.style.top = y + 'px';
+  frame.appendChild(el);
+  setTimeout(() => el.remove(), 600);
+}
+
+// ── Hover preview (mousemove → 右侧面板实时预览元素信息) ──
+frame.addEventListener('mousemove', (e) => {
+  if (!img.src) return;
+  if (mode === 'swipe') { clearHighlight(); return; }
+  const r = img.getBoundingClientRect();
+  if (r.width === 0 || r.height === 0) return;
+  const xPct = (e.clientX - r.left) / r.width * 100;
+  const yPct = (e.clientY - r.top) / r.height * 100;
+  if (xPct < 0 || xPct > 100 || yPct < 0 || yPct > 100) return;
+
+  clearTimeout(hoverTimer);
+  hoverTimer = setTimeout(async () => {
+    isHovering = true;
+    try {
+      const res = await apiPost('/api/element/at', { x_pct: xPct, y_pct: yPct });
+      _lastHoverPick = { x: xPct, y: yPct, data: res, ts: Date.now() };
+      if (isHovering) {
+        renderElementInfo(res);
+        if (res.found && res.element) {
+          drawHighlight(res.element);
+        } else {
+          clearHighlight();
+        }
+      }
+    } catch (err) {
+      console.warn('hover pick failed', err);
+    }
+  }, 500);
+});
+
+frame.addEventListener('mouseleave', () => {
+  clearTimeout(hoverTimer);
+  isHovering = false;
+  clearHighlight();
+});
+
+// ── Element picker ───────────────────────────────────
+async function pickElement(xPct, yPct) {
+  try {
+    const res = await apiPost('/api/element/at', { x_pct: xPct, y_pct: yPct });
+    currentElement = res;
+    renderElementInfo(res);
+
+    if (mode === 'tap' || mode === 'wait' || mode === 'assert') {
+      if (userOverrodeStrategy) {
+        const match = res.strategies?.find(s => s.type === selectedStrategy?.type);
+        if (match) selectedStrategy = match;
+      } else {
+        selectedStrategy = res.strategies?.find(s => s.recommended) || res.strategies?.[0];
+      }
+    }
+  } catch (err) {
+    showToast('Element pick failed: ' + err.message, 'error');
+  }
+}
+
+function renderElementInfo(data) {
+  const el = document.getElementById('elementInfo');
+  if (!data.found) {
+    el.innerHTML = '<div style="color:var(--text2)">No element found at this position</div>';
+    renderStrategies(data.strategies || []);
+    return;
+  }
+  const e = data.element;
+  el.innerHTML = `
+    <div><span class="label">Type: </span><span class="value">${e.type}</span></div>
+    <div><span class="label">ID: </span><span class="value">${e.name || '—'}</span></div>
+    <div><span class="label">Label: </span><span class="value">${e.label || '—'}</span></div>
+    <div><span class="label">Size: </span><span class="value">${e.width}x${e.height}</span></div>
+  `;
+  renderStrategies(data.strategies || []);
+}
+
+function renderStrategies(strategies) {
+  const list = document.getElementById('strategyList');
+  list.innerHTML = strategies.map((s, i) => {
+    const idxLabel = s.index !== undefined ? ` [${s.index}]` : '';
+    return `
+    <div class="strategy-item" onclick="selectStrategy(${i})">
+      <input type="radio" name="strategy" ${s.recommended ? 'checked' : ''}>
+      <span>${s.type}: <b>${s.value}</b>${idxLabel}</span>
+      <span class="badge ${s.confidence}">${s.confidence}</span>
+    </div>`;
+  }).join('');
+  if (!selectedStrategy) selectedStrategy = strategies.find(s => s.recommended) || strategies[0];
+  window._strategies = strategies;
+}
+
+function selectStrategy(idx) {
+  selectedStrategy = window._strategies[idx];
+  userOverrodeStrategy = true;
+  document.querySelectorAll('#strategyList input[type=radio]').forEach((r, i) => r.checked = i === idx);
+}
+
+// ── Mode switching ───────────────────────────────────
+function setMode(m, btn) {
+  mode = m;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('inputRow').style.display = m === 'input' ? 'flex' : 'none';
+  document.getElementById('sleepRow').style.display = m === 'sleep' ? 'flex' : 'none';
+  frame.style.cursor = m === 'swipe' ? 'grab' : 'crosshair';
+}
+
+// ── Actions ──────────────────────────────────────────
+async function doInput() {
+  const text = document.getElementById('inputText').value;
+  if (!text) return;
+  const result = await apiPost('/api/action/input', { text });
+  document.getElementById('inputText').value = '';
+  refreshSteps();
+  if (document.getElementById('autoAssertToggle').checked
+      && result && result.assert_suggestions && result.assert_suggestions.length > 0) {
+    showAssertSuggestions(result.assert_suggestions, result.page_ids || []);
+  }
+  const tapBtn = document.querySelector('.mode-btn[data-mode="tap"]');
+  if (tapBtn) setMode('tap', tapBtn);
+}
+
+async function doSleep() {
+  const sec = parseInt(document.getElementById('sleepSeconds').value) || 5;
+  const res = await apiPost('/api/action/sleep', { seconds: sec });
+  refreshSteps();
+  showToast(`Added sleep(${sec}s)`, 'success');
+  const tapBtn = document.querySelector('.mode-btn[data-mode="tap"]');
+  if (tapBtn) setMode('tap', tapBtn);
+}
+
+// ── Recording control ────────────────────────────────
+function updateRecordingUI(isRecording) {
+  document.getElementById('btnStart').style.display = isRecording ? 'none' : '';
+  document.getElementById('btnStop').style.display = isRecording ? '' : 'none';
+  const badge = document.getElementById('statusBadge');
+  if (isRecording) {
+    badge.className = 'status recording';
+    badge.textContent = 'REC';
+    startConnWatch();
+  } else {
+    badge.className = 'status stopped';
+    badge.textContent = 'Stopped';
+  }
+}
+
+async function startRecording() {
+  const hasSteps = _allSteps.length > 0;
+  const clearStepsOnStart = !hasSteps;
+  await apiPost('/api/record/start', {
+    app_id: 'live.soulchill.ios',
+    clear_steps: clearStepsOnStart,
+  });
+  updateRecordingUI(true);
+}
+
+async function stopRecording() {
+  await apiPost('/api/record/stop', {});
+  updateRecordingUI(false);
+}
+
+async function clearSteps() {
+  if (_allSteps.length > 0 && !confirm('确定清空所有已录制步骤？')) return;
+  await apiPost('/api/record/clear', {});
+  await apiPost('/api/record/stop', {});
+  refreshSteps();
+  updateRecordingUI(false);
+}
+
+// ── Steps list ───────────────────────────────────────
+let _allSteps = [];
+
+function _stepSummary(s) {
+  const loc = Object.entries(s.locator || {}).map(([k,v]) => `${k}="${v}"`).join(' ') || '';
+  const params = Object.entries(s.params || {}).filter(([k]) => k !== 'app_id').map(([k,v]) => `${k}=${v}`).join(' ');
+  return `${loc} ${params}`.trim();
+}
+
+function _insertBtn(idx) {
+  return `<div class="step-insert"><button onclick="openInsertMenu(${idx})" title="在此插入步骤">＋</button></div>`;
+}
+
+async function refreshSteps() {
+  const res = await apiGet('/api/record/steps');
+  _allSteps = res.steps || [];
+  updateRecordingUI(!!res.is_recording);
+  document.getElementById('stepCount').textContent = _allSteps.length;
+
+  const list = document.getElementById('stepsList');
+  let html = _insertBtn(0);
+  _allSteps.forEach((s, i) => {
+    html += `<div class="step-item" ondblclick="openEditStep(${i})">
+      <span class="idx">${i+1}</span>
+      <span class="edit-btn" onclick="openEditStep(${i})" title="编辑">✎</span>
+      <span class="act">${s.action}</span>
+      <span class="loc">${_stepSummary(s)}</span>
+      <span class="del" onclick="event.stopPropagation();deleteStep(${i})">&times;</span>
+    </div>` + _insertBtn(i + 1);
+  });
+  list.innerHTML = html;
+  refreshCode();
+}
+
+async function deleteStep(idx) {
+  await fetch(`${API}/api/record/steps/${idx}`, { method: 'DELETE' });
+  refreshSteps();
+}
+
+// ── Insert step ──────────────────────────────────────
+function openInsertMenu(idx) {
+  const actions = ['sleep','tapOn','inputText','swipe','scroll','back','pressKey','launchApp','assertVisible'];
+  const overlay = document.createElement('div');
+  overlay.className = 'edit-overlay';
+  overlay.onclick = e => { if (e.target === overlay) overlay.remove(); };
+  overlay.innerHTML = `<div class="edit-panel">
+    <div class="edit-panel-header"><h3>插入步骤 (位置 ${idx + 1})</h3><button class="close-btn" onclick="this.closest('.edit-overlay').remove()">&times;</button></div>
+    <div class="edit-panel-body">
+      <label>Action<select id="_ins_action">${actions.map(a => `<option value="${a}" ${a === 'sleep' ? 'selected' : ''}>${a}</option>`).join('')}</select></label>
+      <label>Locator (JSON)<textarea id="_ins_locator" placeholder='例: {"id":"tab_home"}'>{}</textarea></label>
+      <label>Params (JSON)<textarea id="_ins_params" placeholder='例: {"seconds":5}'>{"seconds": 5}</textarea></label>
+    </div>
+    <div class="edit-panel-footer">
+      <button class="btn" onclick="this.closest('.edit-overlay').remove()">取消</button>
+      <button class="btn primary" onclick="doInsertStep(${idx})">插入</button>
+    </div>
+  </div>`;
+  document.body.appendChild(overlay);
+  overlay.querySelector('#_ins_action').addEventListener('change', e => {
+    const pa = overlay.querySelector('#_ins_params');
+    if (e.target.value === 'sleep') pa.value = '{"seconds": 5}';
+    else pa.value = '{}';
+  });
+}
+
+async function doInsertStep(idx) {
+  const action = document.getElementById('_ins_action').value;
+  let locator, params;
+  try { locator = JSON.parse(document.getElementById('_ins_locator').value); } catch { locator = {}; }
+  try { params = JSON.parse(document.getElementById('_ins_params').value); } catch { params = {}; }
+  await fetch(`${API}/api/record/steps/${idx}/insert`, {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ action, locator, params })
+  });
+  document.querySelector('.edit-overlay')?.remove();
+  refreshSteps();
+}
+
+// ── Edit step ────────────────────────────────────────
+function openEditStep(idx) {
+  const s = _allSteps[idx];
+  if (!s) return;
+  const overlay = document.createElement('div');
+  overlay.className = 'edit-overlay';
+  overlay.onclick = e => { if (e.target === overlay) overlay.remove(); };
+  const actions = ['sleep','tapOn','inputText','swipe','scroll','back','pressKey','launchApp','assertVisible','stopApp','eraseText'];
+  overlay.innerHTML = `<div class="edit-panel">
+    <div class="edit-panel-header"><h3>编辑步骤 #${idx + 1}</h3><button class="close-btn" onclick="this.closest('.edit-overlay').remove()">&times;</button></div>
+    <div class="edit-panel-body">
+      <label>Action<select id="_edit_action">${actions.map(a => `<option value="${a}" ${a === s.action ? 'selected' : ''}>${a}</option>`).join('')}</select></label>
+      <label>Locator (JSON)<textarea id="_edit_locator">${JSON.stringify(s.locator || {}, null, 2)}</textarea></label>
+      <label>Params (JSON)<textarea id="_edit_params">${JSON.stringify(s.params || {}, null, 2)}</textarea></label>
+    </div>
+    <div class="edit-panel-footer">
+      <button class="btn danger" onclick="deleteStep(${idx});this.closest('.edit-overlay').remove()">删除</button>
+      <span style="flex:1"></span>
+      <button class="btn" onclick="this.closest('.edit-overlay').remove()">取消</button>
+      <button class="btn primary" onclick="doSaveStep(${idx})">保存</button>
+    </div>
+  </div>`;
+  document.body.appendChild(overlay);
+}
+
+async function doSaveStep(idx) {
+  let locator, params;
+  try { locator = JSON.parse(document.getElementById('_edit_locator').value); } catch { locator = undefined; }
+  try { params = JSON.parse(document.getElementById('_edit_params').value); } catch { params = undefined; }
+  const body = { action: document.getElementById('_edit_action').value };
+  if (locator !== undefined) body.locator = locator;
+  if (params !== undefined) body.params = params;
+  await fetch(`${API}/api/record/steps/${idx}`, {
+    method: 'PUT', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(body)
+  });
+  document.querySelector('.edit-overlay')?.remove();
+  refreshSteps();
+}
+
+// ── Code preview ─────────────────────────────────────
+function setCodeTab(lang, el) {
+  codeLang = lang;
+  document.querySelectorAll('.code-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  refreshCode();
+  const pathInput = document.getElementById('savePath');
+  pathInput.placeholder = 'File name (e.g. test_live)';
+}
+
+async function refreshCode() {
+  try {
+    const res = await fetch(`${API}/api/export/${codeLang}`);
+    const code = await res.text();
+    document.getElementById('codePreview').textContent = code;
+  } catch (err) {
+    document.getElementById('codePreview').textContent = '// Error loading code';
+  }
+}
+
+def _normalizeSaveName(input) {
+  let name = (input || '').trim();
+  if (!name) return '';
+  if (name.includes('/')) {
+    const parts = name.split('/');
+    name = parts[parts.length - 1];
+  }
+  name = name.replace(/\.(py|yaml)$/i, '');
+  if (!name.startsWith('test_')) name = 'test_' + name;
+  return name;
+}
+
+function _buildSavePath(input, lang) {
+  const name = _normalizeSaveName(input);
+  if (!name) return '';
+  if (input && input.includes('/')) return input;
+  if (lang === 'yaml') return `flows/recorded/${name}.yaml`;
+  return `pye2e/tests/recorded/${name}.py`;
+}
+
+async function saveToFile() {
+  const raw = document.getElementById('savePath').value;
+  const name = _normalizeSaveName(raw);
+  if (!name) {
+    showToast('请输入文件名（如 test_gema）', 'error');
+    return;
+  }
+  const yamlPath = raw.includes('/') ? raw : `flows/recorded/${name}.yaml`;
+  const pyPath = `pye2e/tests/recorded/${name}.py`;
+  const yamlRes = await apiPost('/api/export/save', { format: 'yaml', path: yamlPath });
+  const pyRes = await apiPost('/api/export/save', { format: 'pycase', path: pyPath });
+  if (yamlRes.success && pyRes.success) {
+    showToast(`已保存 YAML + Python（${name}）`, 'success');
+  } else if (yamlRes.success || pyRes.success) {
+    showToast('部分保存成功，请检查文件', 'error');
+  }
+}
+
+function copyCode() {
+  const code = document.getElementById('codePreview').textContent;
+  navigator.clipboard.writeText(code).then(() => showToast('Copied!', 'success'));
+}
+
+let _testPollTimer = null;
+
+async function runTest() {
+  const path = _buildSavePath(document.getElementById('savePath').value, codeLang);
+  const fmt = codeLang;
+  const res = await apiPost('/api/export/run', { format: fmt, path: path });
+  if (res.error) {
+    showToast(res.error, 'error');
+    return;
+  }
+  showToast(`Test started (PID ${res.pid}): ${res.path}`, 'success');
+  document.getElementById('testOutput').style.display = 'block';
+  document.getElementById('runTestBtn').style.display = 'none';
+  document.getElementById('runExistingBtn').style.display = 'none';
+  document.getElementById('stopTestBtn').style.display = '';
+  document.getElementById('testStatus').textContent = '⏳ Running...';
+  document.getElementById('testLog').textContent = '';
+  _testPollTimer = setInterval(pollTestStatus, 3000);
+}
+
+async function pollTestStatus() {
+  const res = await apiGet('/api/test/status');
+  if (!res) return;
+  const logEl = document.getElementById('testLog');
+  logEl.textContent = res.tail || '';
+  logEl.scrollTop = logEl.scrollHeight;
+    if (!res.running) {
+    clearInterval(_testPollTimer);
+    _testPollTimer = null;
+    document.getElementById('runTestBtn').style.display = '';
+    document.getElementById('runExistingBtn').style.display = '';
+    document.getElementById('stopTestBtn').style.display = 'none';
+    if (res.serve_restarting) {
+      document.getElementById('testStatus').textContent = '🔄 正在重启设备连接...';
+      document.getElementById('testStatus').style.color = '#f39c12';
+      _testPollTimer = setInterval(pollTestStatus, 3000);
+      return;
+    }
+    if (res.exit_code === 0) {
+      document.getElementById('testStatus').textContent = '✅ PASSED';
+      document.getElementById('testStatus').style.color = '#2ecc71';
+    } else {
+      document.getElementById('testStatus').textContent = `❌ FAILED (exit ${res.exit_code})`;
+      document.getElementById('testStatus').style.color = '#e74c3c';
+    }
+    if (res.report_dir) {
+      logEl.textContent += `\n\n📊 Report: ${res.report_dir}`;
+    }
+    if (res.serve_ready) {
+      showToast('设备连接已恢复，可继续录制', 'success');
+      startMjpeg();
+      setTimeout(() => location.reload(), 1500);
+    } else if (res.serve_needs_restart) {
+      showToast('设备连接恢复失败，正在重试...', 'error');
+      await recoverConnection();
+    }
+  }
+}
+
+async function runExisting() {
+  const path = _buildSavePath(document.getElementById('savePath').value, codeLang);
+  if (!path) {
+    showToast('Please enter the file name to run', 'error');
+    return;
+  }
+  const res = await apiPost('/api/export/run', { path, skip_save: true });
+  if (res.error) {
+    showToast(res.error, 'error');
+    return;
+  }
+  showToast(`Test started (PID ${res.pid}): ${res.path}`, 'success');
+  document.getElementById('testOutput').style.display = 'block';
+  document.getElementById('runTestBtn').style.display = 'none';
+  document.getElementById('runExistingBtn').style.display = 'none';
+  document.getElementById('stopTestBtn').style.display = '';
+  document.getElementById('testStatus').textContent = '⏳ Running...';
+  document.getElementById('testStatus').style.color = '#aaa';
+  document.getElementById('testLog').textContent = '';
+  _testPollTimer = setInterval(pollTestStatus, 3000);
+}
+
+async function stopTest() {
+  await apiPost('/api/test/stop', {});
+  showToast('Test stopped', 'success');
+}
+
+// ── HTTP helpers ─────────────────────────────────────
+async function apiGet(path) {
+  try {
+    const r = await fetch(API + path);
+    if (!r.ok) {
+      const text = await r.text().catch(() => r.statusText);
+      showToast(`GET ${path}: ${r.status} ${text.slice(0, 80)}`, 'error');
+      return {};
+    }
+    return r.json();
+  } catch (err) {
+    showToast(`GET ${path}: ${err.message}`, 'error');
+    return {};
+  }
+}
+
+async function apiPost(path, data) {
+  try {
+    const r = await fetch(API + path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    if (!r.ok) {
+      const text = await r.text().catch(() => r.statusText);
+      let payload = {};
+      try { payload = JSON.parse(text); } catch (_) {}
+      const msg = payload.error || text.slice(0, 120);
+      showToast(`POST ${path}: ${r.status} ${msg}`, 'error');
+      return { success: false, error: msg };
+    }
+    return r.json();
+  } catch (err) {
+    showToast(`POST ${path}: ${err.message}`, 'error');
+    return {};
+  }
+}
+
+// ── Page Assert (手动触发) ────────────────────────────
+async function openPageAssert() {
+  try {
+    const res = await apiGet('/api/page_ids');
+    const pageIds = res.page_ids || [];
+    if (pageIds.length === 0) {
+      showToast('当前页面未检测到 ID', 'error');
+      return;
+    }
+    showAssertSuggestions([], pageIds);
+  } catch (err) {
+    showToast('获取页面 ID 失败: ' + err.message, 'error');
+  }
+}
+
+// ── Assert suggestions panel ─────────────────────────
+function showAssertSuggestions(suggestions, pageIds) {
+  const existing = document.querySelector('.assert-overlay');
+  if (existing) existing.remove();
+
+  const suggestionsHtml = suggestions.map((s, i) => `
+    <label class="assert-item">
+      <input type="checkbox" data-idx="${i}" data-source="new" ${i < 2 ? 'checked' : ''}>
+      <span class="assert-type ${s.type}">${s.type}</span>
+      <span class="assert-value">${s.value}</span>
+      <span class="assert-elem-type">${s.element_type.replace('XCUIElementType','')}</span>
+    </label>
+  `).join('');
+
+  let firstPageChecked = false;
+  const pageIdsHtml = (pageIds || []).map((p, i) => {
+    const shouldCheck = p.is_page_id && !firstPageChecked;
+    if (shouldCheck) firstPageChecked = true;
+    return `
+    <label class="assert-item">
+      <input type="checkbox" data-idx="${i}" data-source="page" ${shouldCheck ? 'checked' : ''}>
+      <span class="assert-type id">id</span>
+      <span class="assert-value">${p.id}${p.is_page_id ? ' <span style="font-size:10px;color:var(--warn)">★ page</span>' : ''}</span>
+      <span class="assert-elem-type">${p.element_type.replace('XCUIElementType','')}</span>
+    </label>`;
+  }).join('');
+
+  const overlay = document.createElement('div');
+  overlay.className = 'assert-overlay';
+  overlay.innerHTML = `
+    <div class="assert-panel">
+      <div class="assert-panel-header">
+        <h3>检测到页面变化 — 插入断言？</h3>
+        <button class="close-btn" onclick="dismissAssert()">&times;</button>
+      </div>
+      <div class="assert-panel-hint">勾选要断言的元素，确认后自动插入 assertVisible 步骤</div>
+      <div style="padding:6px 16px;">
+        <input type="text" id="assertSearchInput" placeholder="搜索 ID / 文字..." 
+          style="width:100%;padding:6px 10px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-size:12px;"
+          oninput="filterAssertItems(this.value)">
+      </div>
+      <div class="assert-panel-body">
+        <div class="assert-section-label" style="padding:4px 16px;font-size:11px;color:var(--warn);font-weight:600;text-transform:uppercase;letter-spacing:.5px">新出现的元素</div>
+        ${suggestionsHtml || '<div style="padding:4px 16px;font-size:12px;color:var(--text2)">无</div>'}
+        ${pageIdsHtml ? `
+          <div class="assert-section-label" style="padding:8px 16px 4px;font-size:11px;color:var(--text2);font-weight:600;text-transform:uppercase;letter-spacing:.5px;border-top:1px solid var(--border);margin-top:6px">当前页面所有 ID</div>
+          ${pageIdsHtml}
+        ` : ''}
+      </div>
+      <div class="assert-panel-footer">
+        <button class="btn" onclick="dismissAssert()">跳过</button>
+        <button class="btn" style="background:#854d0e;border-color:#854d0e;color:#fde047" onclick="confirmAssert('wait')">插入 Wait</button>
+        <button class="btn primary" onclick="confirmAssert('assert')">插入 Assert</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  window._assertSuggestions = suggestions;
+  window._assertPageIds = pageIds || [];
+
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) dismissAssert();
+  });
+}
+
+function filterAssertItems(query) {
+  const q = query.toLowerCase().trim();
+  const items = document.querySelectorAll('.assert-panel-body .assert-item');
+  items.forEach(item => {
+    const value = item.querySelector('.assert-value')?.textContent?.toLowerCase() || '';
+    item.style.display = (!q || value.includes(q)) ? 'flex' : 'none';
+  });
+}
+
+function dismissAssert() {
+  const overlay = document.querySelector('.assert-overlay');
+  if (overlay) overlay.remove();
+  window._assertSuggestions = null;
+}
+
+async function confirmAssert(actionType = 'assert') {
+  const checkboxes = document.querySelectorAll('.assert-panel-body input[type=checkbox]');
+  const suggestions = window._assertSuggestions || [];
+  const pageIds = window._assertPageIds || [];
+  let inserted = 0;
+
+  for (const cb of checkboxes) {
+    if (!cb.checked) continue;
+    const idx = parseInt(cb.dataset.idx);
+    const source = cb.dataset.source;
+    let locator = {};
+
+    if (source === 'new') {
+      const s = suggestions[idx];
+      if (!s) continue;
+      locator[s.type] = s.value;
+    } else if (source === 'page') {
+      const p = pageIds[idx];
+      if (!p) continue;
+      locator.id = p.id;
+    }
+
+    if (actionType === 'wait') {
+      await apiPost('/api/action/wait', { locator, timeout: 5000 });
+    } else {
+      await apiPost('/api/action/assert_visible', { locator });
+    }
+    inserted++;
+  }
+
+  dismissAssert();
+  refreshSteps();
+  if (inserted > 0) {
+    const label = actionType === 'wait' ? 'Wait' : 'Assert';
+    showToast(`已插入 ${inserted} 条 ${label}`, 'success');
+  }
+}
+
+function showToast(msg, type = 'success') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+// Initial load — restore backend session (steps + recording state) after page refresh
+refreshSteps();
+</script>
+</body>
+</html>

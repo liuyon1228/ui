@@ -1,0 +1,113 @@
+/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/site-packages/requests/__init__.py:113: RequestsDependencyWarning: urllib3 (2.6.3) or chardet (7.4.3)/charset_normalizer (3.4.4) doesn't match a supported version!
+  warnings.warn(
+INFO:     Started server process [37606]
+INFO:     Waiting for application startup.
+2026-06-23 18:23:03,289 recorder.recorder INFO WDA direct port: 8100
+2026-06-23 18:23:03,373 recorder.recorder INFO Session ensured via WDA (app=live.soulchill.ios)
+2026-06-23 18:23:03,383 recorder.recorder INFO MJPEG configured: fps=15 quality=40 scale=75%
+2026-06-23 18:23:03,383 recorder INFO Recorder backend started (maestro=http://localhost:9900, wda=8100)
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:3200 (Press CTRL+C to quit)
+INFO:     127.0.0.1:55376 - "GET /api/device HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55381 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55383 - "GET /api/record/steps HTTP/1.1" 200 OK
+2026-06-23 18:23:05,887 recorder INFO WDA MJPEG not available, falling back to screenshot polling
+INFO:     127.0.0.1:55385 - "GET /api/mjpeg?t=1782210185865 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55381 - "GET /api/device HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55381 - "GET /api/export/yaml HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55406 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55409 - "GET /api/record/steps HTTP/1.1" 200 OK
+2026-06-23 18:23:16,327 recorder INFO WDA MJPEG not available, falling back to screenshot polling
+INFO:     127.0.0.1:55410 - "GET /api/mjpeg?t=1782210196324 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55406 - "GET /api/device HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55406 - "GET /api/export/yaml HTTP/1.1" 200 OK
+2026-06-23 18:24:15,759 recorder INFO element/at (38%,40%): found=True type=XCUIElementTypeOther name= → point:38%,40%
+INFO:     127.0.0.1:55494 - "POST /api/element/at HTTP/1.1" 200 OK
+2026-06-23 18:24:22,173 recorder INFO element/at (53%,64%): found=True type=XCUIElementTypeOther name= → point:53%,64%
+INFO:     127.0.0.1:55499 - "POST /api/element/at HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55566 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55569 - "GET /api/record/steps HTTP/1.1" 200 OK
+2026-06-23 18:24:22,596 recorder INFO WDA MJPEG not available, falling back to screenshot polling
+INFO:     127.0.0.1:55570 - "GET /api/mjpeg?t=1782210262582 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55569 - "GET /api/export/yaml HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55566 - "GET /api/device HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55569 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55566 - "GET /api/record/steps HTTP/1.1" 200 OK
+2026-06-23 18:24:25,028 recorder INFO WDA MJPEG not available, falling back to screenshot polling
+INFO:     127.0.0.1:55608 - "GET /api/mjpeg?t=1782210265006 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55566 - "GET /api/export/yaml HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55569 - "GET /api/device HTTP/1.1" 200 OK
+2026-06-23 18:24:27,622 recorder INFO WDA MJPEG not available, falling back to screenshot polling
+INFO:     127.0.0.1:55569 - "GET /api/mjpeg?t=1782210267617 HTTP/1.1" 200 OK
+2026-06-23 18:24:28,347 recorder INFO element/at (98%,44%): found=True type=XCUIElementTypeOther name= → point:98%,44%
+2026-06-23 18:24:30,532 recorder INFO Page change detected: 2 new elements suggested
+INFO:     127.0.0.1:55714 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55717 - "GET /api/record/steps HTTP/1.1" 200 OK
+2026-06-23 18:25:02,655 recorder INFO WDA MJPEG not available, falling back to screenshot polling
+INFO:     127.0.0.1:55718 - "GET /api/mjpeg?t=1782210302637 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55717 - "GET /api/export/yaml HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55714 - "GET /api/device HTTP/1.1" 200 OK
+2026-06-23 18:25:11,159 recorder.recorder INFO Session ensured via WDA (app=live.soulchill.ios)
+2026-06-23 18:25:11,185 recorder.recorder INFO MJPEG configured: fps=15 quality=40 scale=75%
+2026-06-23 18:25:11,186 recorder.recorder INFO Recording started (app_id=live.soulchill.ios)
+INFO:     127.0.0.1:55717 - "POST /api/record/start HTTP/1.1" 200 OK
+2026-06-23 18:25:11,186 recorder INFO element/at (34%,92%): found=True type=XCUIElementTypeButton name=派对 → id:Tab Bar
+INFO:     127.0.0.1:55714 - "POST /api/element/at HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55768 - "GET /api/connection/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55794 - "GET /api/connection/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55833 - "GET /api/connection/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55846 - "GET /api/connection/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55871 - "GET /api/connection/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55893 - "GET /api/connection/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55922 - "GET /api/connection/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55955 - "GET /api/connection/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56006 - "GET /api/connection/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56037 - "GET /api/connection/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56049 - "GET /api/connection/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56064 - "GET /api/connection/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56092 - "GET /api/connection/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56123 - "GET /api/connection/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56315 - "GET /api/connection/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56416 - "GET /api/connection/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56605 - "GET /api/connection/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56718 - "GET /api/connection/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56763 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56766 - "GET /api/record/steps HTTP/1.1" 200 OK
+2026-06-23 18:31:26,547 recorder INFO WDA MJPEG not available, falling back to screenshot polling
+INFO:     127.0.0.1:56767 - "GET /api/mjpeg?t=1782210686519 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56763 - "GET /api/device HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56763 - "GET /api/export/yaml HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56798 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56801 - "GET /api/record/steps HTTP/1.1" 200 OK
+2026-06-23 18:31:46,084 recorder INFO WDA MJPEG not available, falling back to screenshot polling
+INFO:     127.0.0.1:56802 - "GET /api/mjpeg?t=1782210706077 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56798 - "GET /api/device HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56798 - "GET /api/export/yaml HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56798 - "GET /api/connection/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:56798 - "GET /api/connection/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57382 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57385 - "GET /api/record/steps HTTP/1.1" 200 OK
+2026-06-23 18:36:12,474 recorder INFO WDA MJPEG not available, falling back to screenshot polling
+INFO:     127.0.0.1:57386 - "GET /api/mjpeg?t=1782210972461 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57385 - "GET /api/export/yaml HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57382 - "GET /api/device HTTP/1.1" 200 OK
+2026-06-23 18:36:13,722 recorder INFO element/at (27%,94%): found=True type=XCUIElementTypeButton name=派对 → id:Tab Bar
+2026-06-23 18:36:19,893 recorder INFO element/at (27%,94%): found=True type=XCUIElementTypeButton name=派对 → id:Tab Bar
+2026-06-23 18:36:22,488 recorder WARNING MJPEG fallback frame error: HTTPConnectionPool(host='localhost', port=8100): Read timed out. (read timeout=10)
+2026-06-23 18:36:26,104 recorder INFO element/at (29%,93%): found=True type=XCUIElementTypeButton name=派对 → id:Tab Bar
+2026-06-23 18:36:32,450 recorder INFO element/at (29%,93%): found=True type=XCUIElementTypeButton name=派对 → id:Tab Bar
+INFO:     127.0.0.1:57550 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57553 - "GET /api/record/steps HTTP/1.1" 200 OK
+2026-06-23 18:37:27,673 recorder INFO WDA MJPEG not available, falling back to screenshot polling
+INFO:     127.0.0.1:57554 - "GET /api/mjpeg?t=1782211047653 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57553 - "GET /api/export/yaml HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57550 - "GET /api/device HTTP/1.1" 200 OK
+2026-06-23 18:37:30,293 recorder.recorder INFO Session ensured via WDA (app=live.soulchill.ios)
+2026-06-23 18:37:30,304 recorder.recorder INFO MJPEG configured: fps=15 quality=40 scale=75%
+2026-06-23 18:37:30,304 recorder.recorder INFO Recording started (app_id=live.soulchill.ios)
+INFO:     127.0.0.1:57550 - "POST /api/record/start HTTP/1.1" 200 OK
+2026-06-23 18:37:37,880 recorder INFO element/at (52%,87%): found=True type=XCUIElementTypeOther name= → point:52%,87%
+INFO:     127.0.0.1:57550 - "POST /api/element/at HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57550 - "GET /api/connection/health HTTP/1.1" 200 OK
+2026-06-23 18:37:44,389 recorder INFO element/at (30%,93%): found=True type=XCUIElementTypeButton name=派对 → id:Tab Bar
+INFO:     127.0.0.1:57553 - "POST /api/element/at HTTP/1.1" 200 OK

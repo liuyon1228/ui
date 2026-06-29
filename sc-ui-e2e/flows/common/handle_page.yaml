@@ -1,0 +1,102 @@
+appId: ${APP_ID_IOS}
+tags:
+  - util
+---
+# 单步页面处理: check_ui.js -> 根据 page 执行一次操作
+- runScript: check_ui.js
+- evalScript: ${console.log('[handle] page=' + output.page.name + ' popups=' + output.popups.list)}
+
+# page = login_page
+- runFlow:
+    when:
+      true: ${output.page.isLoginPage}
+    commands:
+      - runFlow:
+          when:
+            visible: "Continue"
+          commands:
+            - tapOn: "Continue"
+            - runScript:
+                file: sleep.js
+                env:
+                  SLEEP_MS: "1000"
+      - runFlow:
+          when:
+            visible: "继续"
+          commands:
+            - tapOn: "继续"
+            - runScript:
+                file: sleep.js
+                env:
+                  SLEEP_MS: "1000"
+
+# page = webview_overlay
+- runFlow:
+    when:
+      true: ${output.page.isWebviewOverlay}
+    commands:
+      - tapOn:
+          point: "92%, 19%"
+      - runScript:
+          file: sleep.js
+          env:
+            SLEEP_MS: "1000"
+
+# page = soul_test: 连续做完所有题 + go_home
+- runFlow:
+    when:
+      true: ${output.page.isSoulTest}
+    commands:
+      - repeat:
+          times: 6
+          while:
+            visible:
+              id: "soul_test_page"
+          commands:
+            - runFlow:
+                when:
+                  visible:
+                    id: "soul_test_choice_0"
+                commands:
+                  - tapOn:
+                      id: "soul_test_choice_0"
+                      index: 0
+                  - runScript:
+                      file: sleep.js
+                      env:
+                        SLEEP_MS: "1000"
+            - runFlow:
+                when:
+                  visible:
+                    id: "soul_test_go_home"
+                commands:
+                  - tapOn:
+                      id: "soul_test_go_home"
+                  - runScript:
+                      file: sleep.js
+                      env:
+                        SLEEP_MS: "2000"
+
+# page = register_info
+- runFlow:
+    when:
+      true: ${output.page.isRegisterInfo}
+    commands:
+      - tapOn:
+          id: "register_info_skip"
+      - runScript:
+          file: sleep.js
+          env:
+            SLEEP_MS: "1000"
+
+# page = register_finish
+- runFlow:
+    when:
+      true: ${output.page.isRegisterFinish}
+    commands:
+      - tapOn:
+          id: "register_finish_skip"
+      - runScript:
+          file: sleep.js
+          env:
+            SLEEP_MS: "1000"

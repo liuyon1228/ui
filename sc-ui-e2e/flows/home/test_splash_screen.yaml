@@ -1,0 +1,21 @@
+appId: ${APP_ID_IOS}
+tags:
+  - smoke
+  - static
+---
+# ============================================================
+# 静态页面测试: App 启动 & 首页加载
+# 验证: App 启动后进入首页，底部 Tab 栏正常展示
+# ============================================================
+
+- launchApp:
+    appId: ${APP_ID_IOS}
+
+- extendedWaitUntil:
+    visible:
+      id: "home_page"
+    timeout: 15000
+
+- assertVisible: "SoulChill"
+
+- takeScreenshot: "home_loaded"

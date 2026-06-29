@@ -1,0 +1,13 @@
+appId: live.soulchill.ios
+tags:
+  - smoke
+---
+# Recorded by Case Recorder
+
+- runScript:
+    script: sleep(5000)
+- tapOn: "星球"
+- runScript:
+    script: sleep(5000)
+- runScript:
+    script: sleep(5000)

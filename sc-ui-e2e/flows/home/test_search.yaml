@@ -1,0 +1,44 @@
+appId: ${APP_ID_IOS}
+tags:
+  - dynamic
+  - smoke
+---
+# ============================================================
+# 动态页面测试: 搜索功能
+# 验证: 搜索关键词后能展示服务端返回的结果
+# ============================================================
+
+- runFlow: ../common/login.yaml
+
+- tapOn: "搜索"
+
+- assertVisible:
+    id: "search_input"
+
+# 输入搜索关键词
+- tapOn:
+    id: "search_input"
+- inputText: ${SEARCH_KEYWORD}
+
+# 等待搜索结果
+- extendedWaitUntil:
+    visible:
+      id: "search_results"
+    timeout: 30000
+
+- takeScreenshot: "search_results"
+
+# 点击第一个搜索结果
+- tapOn:
+    index: 0
+    id: "search_result_item"
+
+- extendedWaitUntil:
+    visible:
+      id: "detail_page"
+    timeout: 10000
+
+- takeScreenshot: "search_result_detail"
+
+- back
+- back

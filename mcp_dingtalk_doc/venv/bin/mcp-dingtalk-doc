@@ -1,0 +1,6 @@
+#!/Users/user/Desktop/Cousor/mcp_dingtalk_doc/venv/bin/python3.11
+import sys
+from mcp_dingtalk_doc.server import main
+if __name__ == '__main__':
+    sys.argv[0] = sys.argv[0].removesuffix('.exe')
+    sys.exit(main())

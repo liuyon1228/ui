@@ -1,0 +1,45 @@
+appId: ${APP_ID_IOS}
+tags:
+  - dynamic
+  - smoke
+---
+# ============================================================
+# 动态页面测试: 信息流列表
+# 验证: 服务端下发的信息流内容能正确加载和展示
+# 场景: 网络请求 → 数据渲染 → 下拉刷新 → 上滑加载更多
+# ============================================================
+
+- runFlow: ../common/login.yaml
+
+- assertVisible: "首页"
+
+# 等待信息流加载完成（动态内容依赖网络）
+- extendedWaitUntil:
+    visible:
+      id: "feed_list"
+    timeout: 30000
+
+- takeScreenshot: "feed_loaded"
+
+# 下拉刷新
+- swipe:
+    direction: DOWN
+    duration: 500
+
+- extendedWaitUntil:
+    visible:
+      id: "feed_list"
+    timeout: 30000
+
+- takeScreenshot: "feed_after_refresh"
+
+# 上滑加载更多
+- swipe:
+    direction: UP
+    duration: 500
+
+- swipe:
+    direction: UP
+    duration: 500
+
+- takeScreenshot: "feed_load_more"

@@ -1,0 +1,22 @@
+appId: ${APP_ID_IOS}
+tags:
+  - util
+---
+# 退出登录子流程
+# 前置: 已在首页（id: home_page 可见）
+# 结果: 回到登录页（可见 SoulChill）
+
+- tapOn:
+    id: "tab_profile"
+- tapOn:
+    id: "settings_button"
+- extendedWaitUntil:
+    visible:
+      id: "settings_page"
+    timeout: 10000
+- tapOn: "登出"
+- tapOn:
+    point: "73%, 57%"
+- extendedWaitUntil:
+    visible: "SoulChill"
+    timeout: 15000
