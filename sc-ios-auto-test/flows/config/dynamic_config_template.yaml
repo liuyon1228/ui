@@ -1,0 +1,38 @@
+appId: ${APP_ID}
+tags:
+  - dynamic
+  - config
+---
+# ============================================================
+# 动态配置下发测试模板
+# 使用说明:
+#   复制此文件，修改其中的配置项来测试不同的配置下发场景
+#   支持的变量通过 .env 或命令行 -e 传入
+#
+# 示例:
+#   maestro test -e CONFIG_KEY=home_layout -e CONFIG_VALUE=v2 \
+#     flows/config/dynamic_config_template.yaml
+# ============================================================
+
+- runFlow: ../common/login.yaml
+
+- assertVisible: "首页"
+
+# 等待配置生效（App 通常在启动时拉取远程配置）
+- extendedWaitUntil:
+    visible:
+      id: "home_content_loaded"
+    timeout: 30000
+
+# 根据不同配置验证对应 UI
+# CONFIG_FEATURE 可传入: banner / popup / tab_layout / theme 等
+- runFlow:
+    when:
+      visible:
+        id: "${CONFIG_FEATURE:-banner}"
+    commands:
+      - takeScreenshot: "config_feature_visible_${CONFIG_FEATURE:-banner}"
+      - assertVisible:
+          id: "${CONFIG_FEATURE:-banner}"
+
+- takeScreenshot: "config_test_complete"

@@ -1,0 +1,79 @@
+appId: ${APP_ID}
+tags:
+  - dynamic
+  - full
+---
+# ============================================================
+# 区号选择功能测试 (PhoneAreaListViewController)
+# 来源: LoginPhoneViewController → PhoneAreaListViewController
+#
+# PhoneAreaListViewController:
+#   - titleLabel: country_list_title → 选择地区
+#   - searchTextField: country_list_search → placeholder "搜索国家"
+#   - tableView: 国旗 + 国家名 + +prefix
+#   - emptyView: 无搜索结果
+# ============================================================
+
+- stopApp:
+    appId: ${APP_ID}
+- launchApp:
+    appId: ${APP_ID}
+
+# 如果已登录则先退出
+- runFlow:
+    when:
+      visible:
+        id: "home_page"
+    file: ../common/logout.yaml
+
+- extendedWaitUntil:
+    visible: "SoulChill"
+    timeout: 15000
+
+# 进入手机号输入页
+- tapOn:
+    id: "login_phone_button"
+
+- extendedWaitUntil:
+    visible:
+      id: "login_phone_page"
+    timeout: 10000
+- takeScreenshot: "phone_page_before_area"
+
+# ---- 点击区号区域 → 进入 PhoneAreaListViewController ----
+- tapOn:
+    id: "login_phone_country_code"
+
+- extendedWaitUntil:
+    visible:
+      id: "country_list_page"
+    timeout: 10000
+- takeScreenshot: "country_list_page"
+
+# 验证区号列表标题
+- assertVisible:
+    text: "选择地区"
+
+# ---- 搜索国家 (使用中文) ----
+- tapOn:
+    id: "country_list_search"
+- inputText: "澳门"
+- takeScreenshot: "search_macau"
+
+# 验证搜索结果包含 +853
+- assertVisible:
+    text: ".*853.*"
+
+# ---- 选择澳门区号 (回到手机号页验证区号更新) ----
+- tapOn:
+    text: ".*853.*"
+
+- extendedWaitUntil:
+    visible:
+      id: "login_phone_page"
+    timeout: 10000
+- takeScreenshot: "area_code_selected"
+
+# 返回登录首页
+- tapOn:
+    label: "login back arrow"

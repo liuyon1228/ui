@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# 录制/用例快捷入口（无需 source，在项目根目录执行 ./sc <命令>）
+#
+#   ./sc start              启动录制环境
+#   ./sc run test_room_1234  单独跑用例
+#   ./sc report test_room_1234
+#   ./sc status
+#   ./sc help
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=scripts/recording_shortcuts.sh
+source "$ROOT/scripts/recording_shortcuts.sh" >/dev/null
+
+cmd="${1:-help}"
+shift || true
+
+case "$cmd" in
+  start)   sc-start "$@" ;;
+  stop)    sc-stop "$@" ;;
+  status)  sc-status "$@" ;;
+  open)    sc-open "$@" ;;
+  logs)    sc-logs "$@" ;;
+  keep)    sc-keep "$@" ;;
+  run)     sc-run "$@" ;;
+  report)  sc-report "$@" ;;
+  e2e)     sc-e2e "$@" ;;
+  help|-h|--help)
+    cat <<EOF
+用法: ./sc <命令> [参数]
+
+录制:
+  start    启动 maestro + Recorder
+  stop     停止录制服务
+  status   查看端口状态
+  open     打开录制页 http://localhost:3200
+  keep     保活守护（前台）
+  logs     实时日志（Ctrl+C 退出）
+
+用例:
+  run <用例名>     例: ./sc run test_room_1234
+                   例: ./sc run test_message_gift_panel_display  (Python 或 YAML)
+  report <用例名>  例: ./sc report test_room_1234
+  e2e <用例名>     完整 E2E 重跑
+
+也可: source scripts/recording_shortcuts.sh 后使用 sc-start / sc-run 等
+文档: docs/recording-ops.md
+EOF
+    ;;
+  *)
+    echo "未知命令: $cmd（运行 ./sc help 查看）" >&2
+    exit 1
+    ;;
+esac

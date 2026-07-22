@@ -1,0 +1,41 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - message
+order: 47
+---
+# M47 挂断通话
+# 原用例: 点击挂断按钮可正常结束通话
+# 钉钉编号: M47 | test_message_call_hangup
+#
+# 前置: 处于通话中（拨打或接听后接通）
+# 可与 M41 串联：发起呼叫 → 对方接听 → 挂断
+
+- launchApp:
+    appId: ${APP_ID}
+
+- runFlow: ../common/goto_message_tab.yaml
+
+- tapOn:
+    point: "38%,20%"
+
+- tapOn:
+    id: message_input_call
+
+- extendedWaitUntil:
+    visible:
+      id: call_outgoing_page
+    timeout: 15000
+
+# TODO: 双账号场景下等待对方接听，进入 call_in_progress_page
+
+- tapOn:
+    id: call_hangup_btn
+
+- extendedWaitUntil:
+    notVisible:
+      id: call_outgoing_page
+    timeout: 10000
+
+- assertVisible:
+    id: message_detail_page

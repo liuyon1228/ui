@@ -1,0 +1,46 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - message
+order: 40
+---
+# M26 聊天详情页底部功能按钮展示
+# 原用例: 表情/语音/图片/电话/送礼/更多/快捷消息展示正常
+# 钉钉文档编号: M26 | 用例名: test_message_detail_toolbar_display
+#
+# 需开发 ID: message_input_emoji, message_input_voice, message_input_image,
+#            message_input_call, message_input_gift, message_input_more
+
+- launchApp:
+    appId: ${APP_ID}
+
+- runFlow: ../common/goto_message_tab.yaml
+
+- extendedWaitUntil:
+    visible:
+      id: message_item_0
+    timeout: 10000
+
+- tapOn:
+    id: message_item_0
+
+- extendedWaitUntil:
+    visible:
+      id: message_detail_page
+    timeout: 10000
+
+- assertVisible:
+    id: message_input_emoji
+- assertVisible:
+    id: message_input_voice
+- assertVisible:
+    id: message_input_image
+- assertVisible:
+    id: message_input_call
+- assertVisible:
+    id: message_input_gift
+- assertVisible:
+    id: message_input_more
+# TODO: 快捷消息区域 ID 确认后补充
+# - assertVisible:
+#     id: message_quick_reply_bar

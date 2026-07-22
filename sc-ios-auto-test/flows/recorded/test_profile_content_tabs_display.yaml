@@ -1,0 +1,38 @@
+appId: live.soulchill.ios
+tags:
+  - smoke
+---
+# @file: test_profile_content_tabs_display.yaml
+# @description: 个人资料页 Profile/关系/动态 Tab 展示与滑动测试用例
+# @framework: maestro-runner YAML Flow
+# @platform: 双平台通用（平台专用: tags 加 ios_only 或 android_only）
+# @recorded_by: liuyong
+# @editor: liuyong
+# @last_modified: 2026-07-13
+# @version: 1.0
+# @copyright: Copyright (c) 2026
+#
+# 用例名称: 个人资料页-profile tab-Profile/关系/动态 tab 展示与滑动
+# 前置条件: 用户已登录应用
+# 预期结果: 各 Tab 展示与切换正常，动态区域可滑动
+- tapOn:
+    id: "tab_profile"
+- tapOn:
+    point: "68%,17%"
+- assertVisible:
+    id: "Profile"
+- assertVisible:
+    id: "Relationship"
+- assertVisible:
+    id: "Moments"
+- tapOn:
+    id: "Relationship"
+# CONTAINS：匹配「Moments」或「Moments · N」，避免绑定动态数量
+- tapOn:
+    id: "Moments"
+- swipe:
+    start: "28%,81%"
+    end: "92%,80%"
+    duration: 500
+- tapOn:
+    id: "login back arrow"

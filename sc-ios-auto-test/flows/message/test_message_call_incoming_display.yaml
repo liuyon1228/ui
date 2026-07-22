@@ -1,0 +1,34 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - message
+order: 42
+---
+# M42 电话接听页展示
+# 原用例: 头像/头像框/昵称/通话文案/接通/挂断/拒绝取关按钮
+# 钉钉编号: M42 | test_message_call_incoming_display
+#
+# 前置: 需账号 B 向当前账号发起语音通话
+# 需开发 ID: call_incoming_page, call_accept_btn, call_reject_btn,
+#            call_unfollow_btn, call_hangup_btn
+
+- launchApp:
+    appId: ${APP_ID}
+
+- extendedWaitUntil:
+    visible:
+      id: call_incoming_page
+    timeout: 60000
+
+- assertVisible:
+    id: call_peer_avatar
+- assertVisible:
+    id: call_peer_nickname
+- assertVisible:
+    id: call_status_text
+- assertVisible:
+    id: call_accept_btn
+- assertVisible:
+    id: call_hangup_btn
+- assertVisible:
+    id: call_unfollow_btn

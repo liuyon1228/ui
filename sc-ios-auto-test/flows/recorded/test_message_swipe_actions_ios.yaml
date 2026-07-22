@@ -1,0 +1,58 @@
+appId: live.soulchill.ios
+tags:
+  - smoke
+  - ios_only
+---
+# @file: test_message_swipe_actions_ios.yaml
+# @description: iOS 左滑置顶/取消置顶消息与官方标识展示测试用例
+# @framework: maestro-runner YAML Flow
+# @platform: iOS（tags: ios_only）
+# @recorded_by: liuyong
+# @editor: liuyong
+# @last_modified: 2026-07-21
+# @version: 1.1
+# @copyright: Copyright (c) 2026
+#
+# 用例名称: iOS左滑，置顶/取消置顶消息，官方标识正常展示
+# 前置条件: 用户已登录应用
+# 预期结果: 置顶与取消置顶操作成功，官方标识展示正常
+
+# Step 1: 进入消息列表（等待筛选 Tab，确认列表加载完成）
+- tapOn:
+    id: "Message"
+- extendedWaitUntil:
+    visible:
+      id: "All"
+    timeout: 10000
+
+# Step 2: 左滑第一个会话行（y=20%）并置顶
+- swipe:
+    start: "74%,20%"
+    end: "59%,20%"
+    duration: 500
+- extendedWaitUntil:
+    visible:
+      id: "Sticky on top"
+    timeout: 10000
+- tapOn:
+    id: "Sticky on top"
+
+# Step 3: 再次左滑并取消置顶
+- swipe:
+    start: "76%,20%"
+    end: "64%,20%"
+    duration: 500
+- extendedWaitUntil:
+    visible:
+      id: "Remove from top"
+    timeout: 10000
+- tapOn:
+    id: "Remove from top"
+
+# Step 4: 验证官方标识展示
+- extendedWaitUntil:
+    visible:
+      id: "Official"
+    timeout: 10000
+- assertVisible:
+    id: "Official"

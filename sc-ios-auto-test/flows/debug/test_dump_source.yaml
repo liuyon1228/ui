@@ -1,0 +1,12 @@
+appId: ${APP_ID}
+tags:
+  - debug
+---
+- launchApp:
+    appId: ${APP_ID}
+- extendedWaitUntil:
+    visible: "跳过"
+    timeout: 10000
+- runScript: ../common/check_ui.js
+- evalScript: ${console.log('srcLen=' + output.srcLen + ' page=' + output.page.name + ' popups=' + output.popups.list)}
+- evalScript: ${console.log(output._rawSource)}

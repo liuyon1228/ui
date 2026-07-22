@@ -1,0 +1,32 @@
+appId: live.soulchill.ios
+tags:
+  - smoke
+---
+
+# @file: test_recorded.yaml
+# @description: 个人资料页-荣誉称号  荣誉墙页面展示未获得的称号测试用例
+# @framework: maestro-runner YAML Flow
+# @platform: 双平台通用（平台专用: tags 加 ios_only 或 android_only）
+# @recorded_by: your_name
+# @editor: your_name
+# @last_modified: 2026-07-15
+# @version: 1.0
+# @copyright: Copyright (c) 2026
+#
+# 用例名称: 个人资料页-荣誉称号  荣誉墙页面展示未获得的称号
+# 前置条件: 用户已登录应用
+# 预期结果: TODO: 补充预期结果
+- tapOn:
+    id: "tab_profile"
+- tapOn:
+    point: "68%,16%"
+- tapOn:
+    point: "47%,36%"
+- assertVisible:
+    id: "Wall of Honor"
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: "status nav back"
+- tapOn:
+    id: "login back arrow"

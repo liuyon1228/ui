@@ -1,0 +1,63 @@
+appId: live.soulchill.ios
+tags:
+  - smoke
+---
+# @file: test_message_gift_panel_display.yaml
+# @description: 私聊页送礼按钮与礼物面板展示测试用例
+# @framework: maestro-runner YAML Flow
+# @platform: 双平台通用（平台专用: tags 加 ios_only 或 android_only）
+# @recorded_by: liuyong
+# @editor: liuyong
+# @last_modified: 2026-07-21
+# @version: 1.1
+# @copyright: Copyright (c) 2026
+#
+# 用例名称: 私聊页底部展示送礼按钮；礼物面板与背包礼物展示正常
+# 前置条件: 用户已登录应用
+# 预期结果: 送礼入口与礼物面板、背包礼物展示正常
+
+# Step 1: 进入消息列表（等待筛选 Tab，确认列表加载完成）
+- tapOn:
+    id: "Message"
+- extendedWaitUntil:
+    visible:
+      id: "All"
+    timeout: 10000
+
+# Step 2: 打开第一个会话（点行中部 50%,20%，避开左侧头像与右侧时间区）
+- tapOn:
+    point: "50%,20%"
+- extendedWaitUntil:
+    visible:
+      id: "chat input gift icon"
+    timeout: 10000
+- assertVisible:
+    id: "chat input gift icon"
+
+# Step 3: 打开礼物面板（等待热门 Tab 出现）
+- tapOn:
+    id: "chat input gift icon"
+- extendedWaitUntil:
+    visible:
+      id: "Popular"
+    timeout: 10000
+- assertVisible:
+    id: "Popular"
+- assertVisible:
+    id: "gift backpack icon"
+
+# Step 4: 关闭礼物面板（点面板外空白区，等待底部送礼按钮恢复可见）
+- tapOn:
+    point: "7%,8%"
+- extendedWaitUntil:
+    visible:
+      id: "chat input gift icon"
+    timeout: 10000
+
+# Step 5: 返回消息列表（等待筛选 Tab 确认已回到列表页）
+- tapOn:
+    id: "setup return arrow icon"
+- extendedWaitUntil:
+    visible:
+      id: "All"
+    timeout: 10000

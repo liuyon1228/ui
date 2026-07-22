@@ -1,0 +1,67 @@
+appId: ${APP_ID}
+tags:
+  - util
+---
+# 关闭当前检测到的弹窗 (check_ui.js -> popups 判断)
+- runScript: check_ui.js
+
+- runFlow:
+    when:
+      true: ${output.popups.hasNoviceTask}
+    commands:
+      - tapOn:
+          id: "planet novice task close icon"
+      - runScript:
+          file: sleep.js
+          env:
+            SLEEP_MS: "1000"
+- runFlow:
+    when:
+      true: ${output.popups.hasPopupClose}
+    commands:
+      - tapOn:
+          id: "popup_close_btn"
+      - runScript:
+          file: sleep.js
+          env:
+            SLEEP_MS: "1000"
+- runFlow:
+    when:
+      true: ${output.popups.hasGameClose}
+    commands:
+      - tapOn:
+          id: "Planet gameCloseBtn"
+      - runScript:
+          file: sleep.js
+          env:
+            SLEEP_MS: "1000"
+- runFlow:
+    when:
+      true: ${output.popups.hasAllow}
+    commands:
+      - tapOn: "允许"
+- runFlow:
+    when:
+      true: ${output.popups.hasDeny}
+    commands:
+      - tapOn: "不允许"
+- runFlow:
+    when:
+      true: ${output.popups.hasGotIt}
+    commands:
+      - tapOn: "知道了"
+- runFlow:
+    when:
+      true: ${output.popups.hasConfirm}
+    commands:
+      - tapOn: "确定"
+- runFlow:
+    when:
+      true: ${output.popups.hasSkip}
+    commands:
+      - tapOn: "跳过"
+- runFlow:
+    when:
+      true: ${output.popups.hasClose}
+    commands:
+      - tapOn: "关闭"

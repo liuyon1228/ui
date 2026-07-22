@@ -1,0 +1,40 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - message
+order: 39
+---
+# M20 详情页点击头像进入他人页
+# 原用例: 点击对方头像可跳转至他人页
+# 钉钉文档编号: M20 | 用例名: test_message_detail_open_profile
+#
+# 与 M09（列表点头像）区分：本用例从详情页顶部头像进入
+
+- launchApp:
+    appId: ${APP_ID}
+
+- runFlow: ../common/goto_message_tab.yaml
+
+- extendedWaitUntil:
+    visible:
+      id: message_item_0
+    timeout: 10000
+
+- tapOn:
+    id: message_item_0
+
+- extendedWaitUntil:
+    visible:
+      id: message_detail_page
+    timeout: 10000
+
+- tapOn:
+    id: message_detail_avatar
+
+- extendedWaitUntil:
+    visible:
+      id: user_profile_page
+    timeout: 10000
+
+- assertVisible:
+    id: user_profile_page

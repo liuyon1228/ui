@@ -1,0 +1,38 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - message
+order: 38
+---
+# M15 消息详情页返回
+# 原用例: 点击返回可回到来源页（消息列表）
+# 钉钉文档编号: M15 | 用例名: test_message_detail_back_navigation
+
+- launchApp:
+    appId: ${APP_ID}
+
+- runFlow: ../common/goto_message_tab.yaml
+
+- extendedWaitUntil:
+    visible:
+      id: message_item_0
+    timeout: 10000
+
+- tapOn:
+    id: message_item_0
+
+- extendedWaitUntil:
+    visible:
+      id: message_detail_page
+    timeout: 10000
+
+- tapOn:
+    id: message_detail_back
+
+- extendedWaitUntil:
+    visible:
+      id: message_list
+    timeout: 10000
+
+- assertVisible:
+    id: message_list

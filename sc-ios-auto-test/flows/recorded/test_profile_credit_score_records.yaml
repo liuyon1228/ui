@@ -1,0 +1,39 @@
+appId: live.soulchill.ios
+tags:
+  - smoke
+---
+# @file: test_profile_credit_score_records.yaml
+# @description: 个人资料页信誉分入口与记录页测试用例
+# @framework: maestro-runner YAML Flow
+# @platform: 双平台通用（平台专用: tags 加 ios_only 或 android_only）
+# @recorded_by: liuyong
+# @editor: liuyong
+# @last_modified: 2026-07-14
+# @version: 1.1
+# @copyright: Copyright (c) 2026
+#
+# 用例名称: 个人资料页-信誉分
+# 前置条件: 用户已登录应用
+# 预期结果: 信誉分详情页展示正常，可查看记录并返回
+#
+# 1. 进入个人资料 Tab
+- tapOn:
+    id: "tab_profile"
+# 2. 进入资料详情 → 信誉分入口（坐标备选）
+- tapOn:
+    point: "70%,17%"
+- tapOn:
+    point: "68%,8%"
+- assertVisible:
+    id: "Credit score details"
+# 3. 查看封禁状态 / 记录区
+- tapOn:
+    point: "90%,8%"
+- assertVisible:
+    id: "The account has been banned.1Hour"
+# 4. 返回并点击 View 查看记录
+- tapOn:
+    point: "6%,8%"
+- tapOn:
+    id: "View"
+    index: 0

@@ -1,0 +1,33 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - message
+order: 36
+---
+# M08 点击消息进入详情页
+# 原用例: 点击消息 → 可进入消息详情页
+# 钉钉文档编号: M08 | 用例名: test_message_open_detail
+#
+# 前置: 账号已有至少 1 条消息记录
+# 手动录制: 在录制页点击第一条消息 → Save
+
+- launchApp:
+    appId: ${APP_ID}
+
+- runFlow: ../common/goto_message_tab.yaml
+
+- extendedWaitUntil:
+    visible:
+      id: message_item_0
+    timeout: 10000
+
+- tapOn:
+    id: message_item_0
+
+- extendedWaitUntil:
+    visible:
+      id: message_detail_page
+    timeout: 10000
+
+- assertVisible:
+    id: message_detail_page

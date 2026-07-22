@@ -1,0 +1,54 @@
+# 报告和截图（运行产物）
+reports/
+screenshots/
+allure-results/
+assets/
+flows/flow-*.json
+report.html
+report.json
+junit-report.xml
+
+# 环境配置（含敏感信息）
+.env
+.env.local
+.env.production
+
+# 本地运行产物
+logs/
+*.log
+*.pid
+.local/
+
+# macOS
+.DS_Store
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Maestro 缓存
+.maestro/
+
+# Android 驱动 APK（体积大，用 install_android_drivers.sh 安装）
+drivers/android/*.apk
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+.venv/
+venv/
+
+# 实验/验证代码
+demos/
+
+# Cursor (保留 skills/ 和 rules/)
+.cursor/*
+!.cursor/skills/
+!.cursor/rules/
+
+# WDA / 构建缓存
+cache/

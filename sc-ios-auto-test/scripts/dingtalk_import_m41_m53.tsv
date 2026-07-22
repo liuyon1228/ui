@@ -1,0 +1,14 @@
+编号	原用例（功能点）	原用例（步骤/预期）	手工场景	自动化用例名	用例类型	平台	实施优先级	前置条件/备注
+M41	电话拨打页展示	可正常展示对方头像/头像框/昵称/通话文案/挂断按钮	发起语音通话后拨打页 UI 元素完整展示	test_message_call_outgoing_display	YAML	通用	P0	已登录；进入私聊详情；需双账号或 mock 来电状态
+M42	电话接听页展示	可正常展示对方头像/头像框/昵称/通话文案/接通/挂断/拒绝取关按钮	来电接听页 UI 元素完整展示	test_message_call_incoming_display	YAML	通用	P0	需账号 B 向 A 发起通话；断言 accept_btn / reject_btn / unfollow_btn
+M43	拒绝取关	接听方点右上角拒绝取关→弹窗提示；确认后挂断且取关对方	拒绝取关全流程	test_message_call_reject_unfollow	Python	通用	P1	双账号；tap unfollow_on_call → 确认 → 断言已取关+通话结束
+M44	取消通话	取消通话后发送「通话已取消」消息	拨打方取消通话，聊天页出现已取消消息	test_message_call_cancel	Python	通用	P1	发起通话后取消；断言消息气泡含已取消文案
+M45	麦克风/扬声器	电话中开启/关闭麦克风、扬声器均正常	通话中切换麦克风与扬声器	test_message_call_mic_speaker_toggle	YAML	通用	P1	建立通话后 tap mic_btn / speaker_btn；断言状态切换
+M46	通话中页面展示	通话时展示双方头像/头像框/昵称/声音光圈	通话进行中 UI 展示	test_message_call_in_progress_display	YAML	通用	P1	通话接通后断言双方头像/昵称/voice_ring 动效区域
+M47	挂断通话	点击挂断按钮可正常结束通话	通话中点击挂断结束	test_message_call_hangup	YAML	通用	P0	tap hangup_btn；断言回到私聊页且无通话浮层
+M48	私聊送礼按钮	私聊页底部展示送礼按钮；礼物面板与背包礼物展示正常	私聊页送礼入口与礼物面板展示	test_message_gift_panel_display	YAML	通用	P0	进入私聊；assert gift_btn；打开面板断言礼物列表+背包
+M49	选中礼物数量	选中某礼物后右下角展示礼物数量	礼物面板选中礼物显示数量	test_message_gift_select_quantity	YAML	通用	P1	tap 某礼物 item；断言 gift_quantity 区域
+M50	私聊送礼扣水晶	点击送礼扣水晶正常	送礼后水晶余额减少	test_message_gift_send_crystal	Python	通用	P1	记录送礼前水晶；送礼后断言余额减少（或 API 校验）
+M51	私聊送礼财富等级	私聊送礼后财富等级增加正常	送礼后财富等级提升	test_message_gift_wealth_level	Python	通用	P2	需可观测财富等级 UI 或接口；送礼前后对比
+M52	私聊送礼动效	私聊送礼动效展示正常	送礼后播放礼物动效	test_message_gift_animation	Python	通用	P1	送礼后断言 gift_animation 或截图比对
+M53	私聊送礼连送	私聊送礼连送/combo 正常	连续送礼 combo 计数与动效	test_message_gift_combo	Python	通用	P1	连点送礼或长按；断言 combo 数字递增

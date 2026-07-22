@@ -1,0 +1,46 @@
+appId: live.soulchill.ios
+tags:
+  - smoke
+  - ios_only
+---
+# @file: test_message_tab_filter_display.yaml
+# @description: 消息列表 Tab 筛选展示与默认选中 ALL 测试用例
+# @framework: maestro-runner YAML Flow
+# @platform: iOS（tags: ios_only）
+# @recorded_by: liuyong
+# @editor: liuyong
+# @last_modified: 2026-07-21
+# @version: 1.1
+# @copyright: Copyright (c) 2026
+#
+# 用例名称: 消息列表 Tab 筛选展示与默认选中 ALL
+# 前置条件: 用户已登录应用
+# 预期结果: 所有 Tab 切换正常，「全部」Tab 默认选中状态正确
+
+# Step 1: 进入消息列表（等待筛选 Tab，确认列表加载完成）
+- tapOn:
+    id: "Message"
+- extendedWaitUntil:
+    visible:
+      id: "All"
+    timeout: 10000
+
+# Step 2: 验证三个筛选 Tab 均可见
+- assertVisible:
+    id: "All"
+- assertVisible:
+    id: "Friends"
+- assertVisible:
+    id: "Official"
+
+# Step 3: 依次切换筛选 Tab
+- tapOn:
+    id: "Friends"
+- tapOn:
+    id: "Official"
+- tapOn:
+    id: "All"
+
+# Step 4: 切换后再次验证「全部」Tab 可见
+- assertVisible:
+    id: "All"

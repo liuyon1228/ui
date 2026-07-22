@@ -1,0 +1,83 @@
+appId: live.soulchill.ios
+tags:
+  - smoke
+---
+# @file: test_message_detail_long_press_menu.yaml
+# @description: 消息详情页长按菜单与引用/删除测试用例
+# @framework: maestro-runner YAML Flow
+# @platform: 双平台通用（平台专用: tags 加 ios_only 或 android_only）
+# @recorded_by: liuyong
+# @editor: liuyong
+# @last_modified: 2026-07-21
+# @version: 1.1
+# @copyright: Copyright (c) 2026
+#
+# 用例名称: 长按展示复制/删除/引用菜单+引用消息+删除聊天记录
+# 前置条件: 用户已登录应用
+# 预期结果: 长按菜单展示正常，引用与删除流程可完成
+
+# Step 1: 进入消息列表（等待筛选 Tab，确认列表加载完成）
+- tapOn:
+    id: "Message"
+- extendedWaitUntil:
+    visible:
+      id: "All"
+    timeout: 10000
+
+# Step 2: 打开第一个会话（点行中部 50%,20%，避开左侧头像与右侧时间区）
+- tapOn:
+    point: "50%,20%"
+- extendedWaitUntil:
+    visible:
+      id: "Say something..."
+    timeout: 10000
+
+# Step 3: 发送测试消息
+- tapOn:
+    id: "Say something..."
+- inputText: "test"
+- tapOn:
+    id: "Send"
+# 点击消息区域收起键盘
+- tapOn:
+    point: "50%,40%"
+
+# Step 4: 呼出消息菜单并引用（等待 Quote 出现再点击）
+- swipe:
+    start: "91%,56%"
+    end: "83%,56%"
+    duration: 800
+- extendedWaitUntil:
+    visible:
+      id: "Quote"
+    timeout: 10000
+- tapOn:
+    id: "Quote"
+
+# Step 5: 发送引用回复
+- inputText: " test1"
+- tapOn:
+    id: "Send"
+# 点击消息区域收起键盘
+- tapOn:
+    point: "50%,40%"
+
+# Step 6: 呼出消息菜单并删除（等待 Delete 出现再点击）
+- swipe:
+    start: "88%,63%"
+    end: "80%,63%"
+    duration: 800
+- extendedWaitUntil:
+    visible:
+      id: "Delete"
+    timeout: 10000
+- tapOn:
+    id: "Delete"
+
+# Step 7: 返回消息列表（等待筛选 Tab 确认已回到列表页）
+- tapOn:
+    id: "setup return arrow icon"
+- extendedWaitUntil:
+    visible:
+      id: "All"
+    timeout: 10000

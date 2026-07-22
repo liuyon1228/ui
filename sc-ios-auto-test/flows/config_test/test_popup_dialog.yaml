@@ -1,0 +1,31 @@
+appId: ${APP_ID}
+tags:
+  - dynamic
+  - full
+---
+# ============================================================
+# 动态配置下发测试: 弹窗 / 公告
+# 验证: 服务端下发的弹窗配置能正确触发和展示
+# 场景: 运营弹窗、升级弹窗、活动弹窗等由后端控制下发
+# ============================================================
+
+- runFlow: ../common/login.yaml
+
+# 场景1: 如果有弹窗出现，验证弹窗内容并关闭
+- runFlow:
+    when:
+      visible:
+        id: "popup_dialog"
+    commands:
+      - assertVisible:
+          id: "popup_title"
+      - assertVisible:
+          id: "popup_content"
+      - takeScreenshot: "popup_dialog_shown"
+      - tapOn:
+          id: "popup_close_btn"
+
+# 场景2: 弹窗关闭后应回到首页
+- assertVisible: "首页"
+
+- takeScreenshot: "after_popup_closed"

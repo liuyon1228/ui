@@ -1,0 +1,34 @@
+---
+description: SoulChill E2E 自动化测试核心规范（防遗忘）
+alwaysApply: true
+---
+
+# E2E 测试核心规范
+
+## 运行方式
+- **正式运行**：必须用 `./scripts/run_e2e.sh <path>`，不能直接 `pytest`
+- **探索/调试**：serve 运行中可直接 pytest（仅限探索阶段）
+
+## ID 命名陷阱
+- maestro-runner 用 **CONTAINS** 匹配 `accessibilityIdentifier`，不是精确匹配
+- ID 命名必须确保互不包含（如 `tab_profile` 而非 ~~`tab_me`~~，因 `tab_message` 含子串 `tab_me`）
+
+## Tab ID 对照
+| ID | Tab | 状态 |
+|----|-----|------|
+| `tab_home` | 星球 | ✅ |
+| `tab_live` | 派对 | ✅ |
+| `tab_feed` | 动态 | ✅ |
+| `tab_message` | 消息 | ✅ |
+| `tab_profile` | 我 | ✅ |
+
+## 关键公共函数
+- `logout_from_home(m)` — 从首页登出
+- `_tap_tab_me(m)` — 点击"我" tab（内部用 `tab_profile` ID）
+- `_tap_settings(m)` — 点击设置按钮
+
+## demos 原型验证
+用户说"在 demos 中验证"= 创建**最小 iOS 原型 App** + 配套验证脚本，不是只写 pycase
+
+## 长会话提醒
+若会话超 200k 被压缩总结后丢失上下文，**必须重新阅读 `.cursor/skills/e2e-test-dev/SKILL.md`**

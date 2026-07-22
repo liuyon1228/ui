@@ -1,0 +1,41 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - static
+---
+# ============================================================
+# 静态页面测试: Tab 导航栏
+# 验证: 底部 Tab 导航切换功能正常
+# Tab: tab_home | tab_live | tab_feed | tab_message | tab_profile
+# ============================================================
+
+- launchApp:
+    appId: ${APP_ID}
+
+- extendedWaitUntil:
+    visible:
+      id: "home_page"
+    timeout: 15000
+
+- assertVisible: "SoulChill"
+- takeScreenshot: "tab_planet"
+
+- tapOn:
+    id: "tab_live"
+- takeScreenshot: "tab_party"
+
+- tapOn:
+    id: "tab_feed"
+- takeScreenshot: "tab_feed"
+
+- tapOn:
+    id: "tab_message"
+- takeScreenshot: "tab_message"
+
+- tapOn:
+    id: "tab_profile"
+- takeScreenshot: "tab_profile"
+
+- tapOn:
+    id: "tab_home"
+- takeScreenshot: "tab_back_planet"

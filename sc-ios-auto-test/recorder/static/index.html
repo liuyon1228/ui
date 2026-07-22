@@ -1,0 +1,2335 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>Case Recorder - SoulChill E2E</title>
+<style>
+:root {
+  --bg: #0f172a; --surface: #1e293b; --surface2: #334155;
+  --border: #475569; --text: #e2e8f0; --text2: #94a3b8;
+  --primary: #3b82f6; --primary-hover: #2563eb;
+  --success: #22c55e; --danger: #ef4444; --warn: #f59e0b;
+  --radius: 8px;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { height:100vh; overflow:hidden; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background:var(--bg); color:var(--text); }
+.layout { display:grid; grid-template-columns:minmax(300px, auto) minmax(240px, 280px) minmax(320px, 1fr); grid-template-rows:48px 1fr; height:100vh; max-height:100vh; min-width:860px; overflow:hidden; }
+.header { grid-column:1/-1; background:var(--surface); border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; padding:0 16px; }
+.header h1 { font-size:16px; font-weight:600; }
+.header .controls { display:flex; gap:8px; align-items:center; }
+.btn { padding:6px 14px; border:1px solid var(--border); border-radius:var(--radius); background:var(--surface2); color:var(--text); cursor:pointer; font-size:13px; transition:all .15s; }
+.btn:hover { background:var(--border); }
+.btn.primary { background:var(--primary); border-color:var(--primary); }
+.btn.primary:hover { background:var(--primary-hover); }
+.btn.danger { background:var(--danger); border-color:var(--danger); }
+.btn.success { background:var(--success); border-color:var(--success); color:#000; }
+.status { font-size:12px; padding:4px 10px; border-radius:12px; }
+.status.recording { background:var(--danger); animation:pulse 1.5s infinite; }
+.status.stopped { background:var(--surface2); }
+.conn-badge { font-size:11px; padding:3px 8px; border-radius:10px; margin-right:8px; white-space:nowrap; }
+.conn-badge.pending { background:rgba(245,158,11,.2); color:var(--warn); }
+.conn-badge.ok { background:rgba(34,197,94,.2); color:var(--success); }
+.conn-badge.error { background:rgba(239,68,68,.2); color:var(--danger); }
+.btn:disabled { opacity:.55; cursor:not-allowed; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.6} }
+
+.device-panel { grid-row:2; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; background:var(--bg); padding:8px; position:relative; overflow:hidden; min-width:340px; min-height:0; }
+.device-panel.test-running { pointer-events:none; opacity:.72; }
+.device-panel.test-running::after {
+  content: attr(data-run-hint);
+  position:absolute; top:12px; left:50%; transform:translateX(-50%);
+  background:rgba(15,23,42,.94); border:1px solid var(--warn); padding:8px 12px; border-radius:8px;
+  font-size:12px; color:var(--warn); z-index:5; pointer-events:none;
+  white-space:normal; max-width:300px; text-align:center; line-height:1.45;
+}
+.test-output-header-inline { flex-wrap:wrap; }
+.test-output-header-inline #testProgress {
+  flex:1 1 100%; font-size:11px; color:var(--text2); line-height:1.4;
+  border-top:1px dashed var(--border); padding-top:4px; margin-top:2px;
+}
+.test-status-running { color:var(--warn) !important; }
+.test-status-fail { color:var(--danger) !important; }
+.device-frame { position:relative; cursor:crosshair; border:2px solid var(--border); border-radius:12px; overflow:hidden; min-width:280px; max-height:calc(100vh - 72px); background:var(--surface); flex-shrink:1; }
+.screen-placeholder { position:absolute; inset:0; z-index:2; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; color:var(--text2); font-size:13px; pointer-events:none; text-align:center; padding:16px; }
+.device-frame.busy { cursor: wait; opacity: 0.85; }
+.device-frame.busy::before {
+  content: ''; position: absolute; top: 50%; left: 50%;
+  width: 28px; height: 28px; margin: -14px 0 0 -14px;
+  border: 3px solid rgba(59,130,246,0.25); border-top-color: var(--primary);
+  border-radius: 50%; animation: deviceBusySpin 0.65s linear infinite;
+  z-index: 4; pointer-events: none;
+}
+.device-frame.busy::after {
+  content: ''; position: absolute; inset: 0; background: rgba(59,130,246,0.08);
+  pointer-events: none; z-index: 3;
+}
+@keyframes deviceBusySpin { to { transform: rotate(360deg); } }
+.device-frame img { display:block; position:relative; z-index:1; width:100%; max-width:360px; min-width:280px; height:auto; max-height:calc(100vh - 88px); object-fit:contain; background:#000; }
+.device-frame canvas { position:absolute; top:0; left:0; pointer-events:none; }
+.click-indicator { position:absolute; width:24px; height:24px; border:2px solid var(--primary); border-radius:50%; transform:translate(-50%,-50%); pointer-events:none; animation:clickRipple .6s ease-out forwards; }
+@keyframes clickRipple { 0%{transform:translate(-50%,-50%) scale(.5);opacity:1} 100%{transform:translate(-50%,-50%) scale(2);opacity:0} }
+
+.sidebar { grid-row:2; background:var(--surface); border-left:1px solid var(--border); border-right:1px solid var(--border); display:flex; flex-direction:column; overflow:hidden; min-height:0; }
+.sidebar h3 { font-size:13px; font-weight:600; padding:10px 12px; border-bottom:1px solid var(--border); color:var(--text2); text-transform:uppercase; letter-spacing:.5px; }
+.mode-selector { padding:8px 12px; display:flex; gap:4px; flex-wrap:wrap; border-bottom:1px solid var(--border); }
+.mode-btn { padding:4px 10px; border-radius:var(--radius); border:1px solid var(--border); background:transparent; color:var(--text2); cursor:pointer; font-size:12px; }
+.mode-btn.active { background:var(--primary); border-color:var(--primary); color:#fff; }
+
+.element-info { padding:10px 12px; border-bottom:1px solid var(--border); font-size:12px; min-height:80px; }
+.element-info .label { color:var(--text2); }
+.element-info .value { color:var(--text); word-break:break-all; }
+.strategy-list { padding:6px 0; }
+.strategy-item { display:flex; align-items:center; gap:6px; padding:3px 12px; cursor:pointer; font-size:12px; }
+.strategy-item:hover { background:var(--surface2); }
+.strategy-item input[type=radio] { accent-color:var(--primary); }
+.strategy-item .badge { font-size:10px; padding:1px 6px; border-radius:4px; }
+.badge.high { background:#166534; color:#86efac; }
+.badge.medium { background:#854d0e; color:#fde047; }
+.badge.low { background:#7f1d1d; color:#fca5a5; }
+
+.input-row { padding:8px 12px; display:flex; gap:6px; border-bottom:1px solid var(--border); }
+.input-row input { flex:1; padding:5px 8px; background:var(--bg); border:1px solid var(--border); border-radius:var(--radius); color:var(--text); font-size:12px; }
+
+.steps-list { flex:1; min-height:0; overflow-y:auto; padding:4px 0; }
+.step-item { display:flex; align-items:center; gap:6px; padding:5px 12px; font-size:12px; border-bottom:1px solid transparent; }
+.step-item:hover { background:var(--surface2); }
+.step-item .idx { color:var(--text2); min-width:18px; }
+.step-item .act { color:var(--primary); font-weight:500; font-size:10px; padding:2px 6px; border-radius:4px; background:rgba(59,130,246,.15); flex-shrink:0; }
+.step-item .loc { color:var(--text); flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.step-item .del { cursor:pointer; color:var(--danger); opacity:.6; font-size:14px; }
+.step-item .del:hover { opacity:1; }
+
+.code-panel { grid-row:2; display:flex; flex-direction:column; overflow:hidden; min-height:0; }
+.code-panel-main { flex:1; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
+.code-tabs { display:flex; border-bottom:1px solid var(--border); background:var(--surface); flex-shrink:0; }
+.code-tab { padding:8px 16px; cursor:pointer; font-size:13px; color:var(--text2); border-bottom:2px solid transparent; }
+.code-tab.active { color:var(--text); border-bottom-color:var(--primary); }
+.code-area { flex:1; min-height:0; overflow:auto; padding:12px; -webkit-overflow-scrolling:touch; }
+.code-area pre { font-family:'SF Mono','Fira Code',monospace; font-size:12px; line-height:1.6; color:var(--text); white-space:pre-wrap; word-break:break-all; }
+.code-empty-hint { color:var(--text2); font-size:12px; line-height:1.7; }
+
+.export-bar { padding:8px 12px; border-top:1px solid var(--border); background:var(--surface); display:flex; flex-direction:column; gap:8px; flex-shrink:0; }
+.export-bar-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.export-bar select { padding:5px 8px; background:var(--bg); border:1px solid var(--border); border-radius:var(--radius); color:var(--text); font-size:12px; max-width:160px; }
+.export-bar label.export-lbl { font-size:11px; color:var(--text2); white-space:nowrap; }
+.export-bar input { flex:1; min-width:120px; padding:5px 8px; background:var(--bg); border:1px solid var(--border); border-radius:var(--radius); color:var(--text); font-size:12px; }
+.export-bar input#caseTitle { flex:1; min-width:100%; }
+.export-bar-row--case { width:100%; }
+.export-divider { width:1px; height:22px; background:var(--border); flex-shrink:0; }
+
+.panel-resizer-h {
+  height:6px; cursor:row-resize; flex-shrink:0; background:var(--surface2);
+  border-top:1px solid var(--border); border-bottom:1px solid var(--border);
+  display:none; align-items:center; justify-content:center;
+}
+.panel-resizer-h::after { content:''; width:36px; height:3px; border-radius:2px; background:var(--border); }
+.panel-resizer-h:hover, .panel-resizer-h.active { background:rgba(59,130,246,.15); }
+.panel-resizer-h:hover::after, .panel-resizer-h.active::after { background:var(--primary); }
+
+.test-output-inline {
+  display:none; flex-direction:column; flex-shrink:0;
+  height:var(--test-log-h, 200px); min-height:100px; max-height:55vh;
+  border-top:1px solid var(--border); background:var(--surface);
+}
+.test-output-inline.visible { display:flex; }
+.test-output-header-inline {
+  display:flex; align-items:center; gap:10px; padding:6px 12px;
+  background:var(--surface2); border-bottom:1px solid var(--border); flex-shrink:0;
+}
+.test-output-header-inline .section-label {
+  font-size:11px; font-weight:600; color:var(--text2); text-transform:uppercase; letter-spacing:.4px;
+}
+.test-output-header-inline a.report-link-btn {
+  margin-left:auto; font-size:12px; padding:4px 10px; border-radius:6px;
+  background:var(--primary); color:#fff; text-decoration:none; white-space:nowrap;
+}
+.test-output-header-inline a.report-link-btn:hover { background:var(--primary-hover); }
+.test-output-inline .test-log {
+  flex:1; margin:0; background:#0a0f1a; color:#4ade80; padding:10px 12px;
+  overflow-y:auto; font-size:11px; white-space:pre-wrap; word-break:break-all;
+  font-family:'SF Mono','Fira Code',monospace; min-height:0;
+}
+
+.mode-btn[title] { position:relative; }
+.toast { position:fixed; bottom:20px; right:20px; padding:10px 18px; border-radius:var(--radius); font-size:13px; z-index:999; animation:fadeIn .2s; }
+.toast.success { background:var(--success); color:#000; }
+.toast.error { background:var(--danger); color:#fff; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+
+.assert-overlay { position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,.5); z-index:900; display:flex; align-items:center; justify-content:center; animation:fadeIn .15s; }
+.assert-panel { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:0; width:380px; max-height:70vh; display:flex; flex-direction:column; box-shadow:0 12px 40px rgba(0,0,0,.4); }
+.assert-panel-header { padding:14px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.assert-panel-header h3 { font-size:14px; font-weight:600; margin:0; color:var(--warn); }
+.assert-panel-header .close-btn { background:none; border:none; color:var(--text2); cursor:pointer; font-size:18px; padding:0 4px; }
+.assert-panel-body { flex:1; overflow-y:auto; padding:8px 0; }
+.assert-item { display:flex; align-items:center; gap:8px; padding:8px 16px; cursor:pointer; font-size:13px; transition:background .1s; }
+.assert-item:hover { background:var(--surface2); }
+.assert-item input[type=checkbox] { accent-color:var(--primary); flex-shrink:0; }
+.assert-item .assert-type { font-size:10px; padding:2px 6px; border-radius:4px; font-weight:600; }
+.assert-item .assert-type.id { background:#1e3a5f; color:#60a5fa; }
+.assert-item .assert-type.text { background:#3f2e1a; color:#fbbf24; }
+.assert-item .assert-value { flex:1; word-break:break-all; }
+.assert-item .assert-elem-type { color:var(--text2); font-size:11px; }
+.assert-panel-footer { padding:10px 16px; border-top:1px solid var(--border); display:flex; gap:8px; justify-content:flex-end; }
+.assert-panel-hint { padding:0 16px 8px; font-size:11px; color:var(--text2); }
+
+.step-insert { text-align:center; padding:1px 0; opacity:0; transition:opacity .15s; }
+.step-insert:hover { opacity:1 !important; }
+.steps-list:hover .step-insert { opacity:.5; }
+.step-insert button { background:none; border:1px dashed var(--border); color:var(--text2); font-size:11px; cursor:pointer; padding:1px 10px; border-radius:4px; }
+.step-insert button:hover { border-color:var(--primary); color:var(--primary); }
+
+.step-item .edit-btn { cursor:pointer; color:var(--text2); opacity:.4; font-size:12px; margin-right:2px; }
+.step-item .edit-btn:hover { opacity:1; color:var(--primary); }
+.step-item .step-drag { cursor:grab; color:var(--text2); opacity:.45; font-size:13px; flex-shrink:0; user-select:none; padding:0 2px; }
+.step-item .step-drag:active { cursor:grabbing; }
+.step-item .step-move-btns { display:flex; flex-direction:column; gap:0; flex-shrink:0; }
+.step-item .step-move { background:none; border:none; color:var(--text2); cursor:pointer; font-size:10px; line-height:1; padding:0 3px; opacity:.35; }
+.step-item .step-move:hover:not(:disabled) { opacity:1; color:var(--primary); }
+.step-item .step-move:disabled { cursor:default; opacity:.15; }
+.step-item.dragging { opacity:.45; }
+.step-item.drag-over { background:rgba(59,130,246,.12); border-bottom-color:var(--primary); }
+.steps-hint { margin:0; padding:6px 12px 8px; font-size:11px; color:var(--text2); line-height:1.45; border-bottom:1px solid var(--border); }
+.steps-list:not(.recording) .step-insert { opacity:.55; }
+.steps-list:not(.recording) .step-item .step-move { opacity:.55; }
+.steps-list:not(.recording) .step-item .step-drag { opacity:.7; }
+
+.edit-overlay { position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,.5); z-index:900; display:flex; align-items:center; justify-content:center; animation:fadeIn .15s; }
+.step-editor-float {
+  position:fixed; top:56px; right:16px; z-index:850; width:400px; max-width:calc(100vw - 32px);
+  max-height:calc(100vh - 72px); pointer-events:none; animation:fadeIn .15s;
+}
+.step-editor-float .edit-panel {
+  width:100%; max-height:calc(100vh - 72px); display:flex; flex-direction:column;
+  pointer-events:auto; box-shadow:0 12px 40px rgba(0,0,0,.45);
+}
+.step-editor-float .edit-panel-body { overflow-y:auto; flex:1; min-height:0; }
+.step-editor-hint {
+  padding:8px 16px; font-size:11px; color:var(--primary); background:rgba(59,130,246,.12);
+  border-bottom:1px solid var(--border); line-height:1.45;
+}
+body.step-editor-open .device-frame { box-shadow:0 0 0 2px var(--primary); }
+.edit-panel { background:var(--surface); border:1px solid var(--border); border-radius:12px; width:400px; box-shadow:0 12px 40px rgba(0,0,0,.4); }
+.edit-panel-header { padding:14px 16px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+.edit-panel-header h3 { font-size:14px; font-weight:600; margin:0; }
+.edit-panel-header .close-btn { background:none; border:none; color:var(--text2); cursor:pointer; font-size:18px; padding:0 4px; }
+.edit-panel-body { padding:12px 16px; display:flex; flex-direction:column; gap:10px; }
+.edit-panel-body label { font-size:12px; color:var(--text2); display:flex; flex-direction:column; gap:4px; }
+.edit-panel-body select, .edit-panel-body input, .edit-panel-body textarea {
+  padding:6px 8px; background:var(--bg); border:1px solid var(--border); border-radius:var(--radius); color:var(--text); font-size:12px; font-family:inherit;
+}
+.edit-panel-body textarea { min-height:60px; resize:vertical; font-family:'SF Mono','Fira Code',monospace; }
+.edit-panel-footer { padding:10px 16px; border-top:1px solid var(--border); display:flex; gap:8px; justify-content:flex-end; }
+</style>
+</head>
+<body>
+<div class="layout">
+  <!-- Header -->
+  <div class="header">
+    <h1>Case Recorder <span id="buildTag" style="font-size:11px;color:var(--text2);font-weight:400"></span></h1>
+    <div class="controls">
+      <span id="connBadge" class="conn-badge pending">连接中…</span>
+      <span id="statusBadge" class="status stopped">Stopped</span>
+      <button id="btnStart" class="btn primary" onclick="startRecording()">Start</button>
+      <button id="btnStop" class="btn danger" onclick="stopRecording()" style="display:none">Stop</button>
+      <button class="btn" onclick="clearSteps()">Clear</button>
+    </div>
+  </div>
+
+  <!-- Device Mirror -->
+  <div class="device-panel">
+    <div class="device-frame" id="deviceFrame">
+      <div id="screenPlaceholder" class="screen-placeholder">
+        <span>正在连接设备画面…</span>
+      </div>
+      <img id="screenImg" src="" alt="Device Screen" draggable="false">
+      <canvas></canvas>
+    </div>
+    <div style="font-size:11px;color:var(--text2);margin-top:4px" id="deviceMeta"></div>
+  </div>
+
+  <!-- Sidebar -->
+  <div class="sidebar">
+    <h3>Mode</h3>
+    <div class="mode-selector">
+      <button class="mode-btn active" data-mode="tap" onclick="setMode('tap',this)">Tap</button>
+      <button class="mode-btn" data-mode="swipe" onclick="setMode('swipe',this)">Swipe</button>
+      <button class="mode-btn" data-mode="input" onclick="setMode('input',this)">Input</button>
+      <button class="mode-btn" data-mode="back" onclick="setMode('back',this)">Back</button>
+      <button class="mode-btn" data-mode="wait" onclick="setMode('wait',this)">Wait</button>
+      <button class="mode-btn" data-mode="assert" onclick="setMode('assert',this)">Assert</button>
+      <button class="mode-btn" data-mode="sleep" onclick="setMode('sleep',this)">Sleep</button>
+      <button class="mode-btn" style="background:var(--warn);border-color:var(--warn);color:#000;font-weight:600" onclick="openPageAssert()">+ Page</button>
+    </div>
+    <div style="padding:4px 12px;display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--border)">
+      <label style="font-size:11px;color:var(--text2);cursor:pointer;display:flex;align-items:center;gap:4px">
+        <input type="checkbox" id="autoAssertToggle" style="accent-color:var(--warn)">
+        操作后自动弹出断言建议
+      </label>
+    </div>
+
+    <div id="inputRow" class="input-row" style="display:none">
+      <input id="inputText" placeholder="Text to input..." onkeydown="if(event.key==='Enter')doInput()">
+      <button class="btn primary" onclick="doInput()">Send</button>
+    </div>
+    <div id="sleepRow" class="input-row" style="display:none">
+      <input id="sleepSeconds" type="number" value="5" min="1" max="60" style="width:60px" placeholder="seconds">
+      <span style="font-size:12px;color:var(--text2)">秒</span>
+      <button class="btn primary" onclick="doSleep()">Add Sleep</button>
+    </div>
+
+    <h3>Element</h3>
+    <div class="element-info" id="elementInfo">
+      <div style="color:var(--text2)">Click on the device screen to inspect elements</div>
+    </div>
+    <div class="strategy-list" id="strategyList"></div>
+
+    <h3>Steps (<span id="stepCount">0</span>)</h3>
+    <p id="stepsHint" class="steps-hint">停止录制后可拖拽排序、双击编辑或插入步骤，右侧代码实时同步</p>
+    <div class="steps-list" id="stepsList"></div>
+  </div>
+
+  <!-- Code Preview -->
+  <div class="code-panel">
+    <div class="code-tabs">
+      <div class="code-tab active" data-lang="yaml" onclick="setCodeTab('yaml',this)">YAML</div>
+      <div class="code-tab" data-lang="pycase" onclick="setCodeTab('pycase',this)">Python</div>
+    </div>
+    <div class="code-panel-main">
+      <div class="code-area">
+        <pre id="codePreview" class="code-empty-hint">点击 Start 录制设备操作，或手动插入/编辑步骤；YAML / Python 代码将实时同步</pre>
+      </div>
+    </div>
+    <div class="export-bar">
+      <div class="export-bar-row">
+        <label class="export-lbl" for="caseDirSelect">用例目录</label>
+        <select id="caseDirSelect" title="选择用例目录" onchange="onCaseDirChange()"></select>
+        <select id="caseFileSelect" title="选择已有用例（自动回填步骤）" onchange="onCaseFileSelect()">
+          <option value="">— 选择用例 —</option>
+        </select>
+        <button class="btn" id="runDirBtn" onclick="runCaseDir()" style="background:#16a085;color:#fff" title="运行整个目录下用例">▶ Run Dir</button>
+      </div>
+      <div class="export-bar-row export-bar-row--case">
+        <label class="export-lbl" for="caseTitle">用例名称</label>
+        <input id="caseTitle" placeholder="用例名称/说明（保存时写入脚本步骤前，如 M01 消息Tab筛选展示）">
+      </div>
+      <div class="export-bar-row">
+        <input id="savePath" placeholder="文件名 (如 test_live)">
+        <button class="btn success" onclick="saveToFile()" title="保存 YAML + Python">Save</button>
+        <button class="btn" onclick="copyCode()" title="复制代码">Copy</button>
+        <span class="export-divider"></span>
+        <button class="btn" id="runTestBtn" onclick="runTest()" style="background:#e67e22;color:#fff" title="保存并运行">▶ Run</button>
+        <button class="btn" id="runExistingBtn" onclick="runExisting()" style="background:#8e44ad;color:#fff" title="运行已有文件">▶ Run File</button>
+        <button class="btn" id="stopTestBtn" onclick="stopTest()" style="background:#c0392b;color:#fff;display:none" title="停止运行">■ Stop</button>
+      </div>
+    </div>
+    <div class="panel-resizer-h" id="testLogResizer" title="拖动调整运行日志高度"></div>
+    <div id="testOutput" class="test-output-inline">
+      <div class="test-output-header-inline">
+        <span class="section-label">运行日志</span>
+        <span id="testStatus" style="font-size:13px;color:#aaa">Idle</span>
+        <a id="reportLinkBtn" class="report-link-btn" href="#" target="_blank" rel="noopener" style="display:none">📊 打开 HTML 报告</a>
+        <span id="testProgress"></span>
+      </div>
+      <pre id="testLog" class="test-log"></pre>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '';
+let ws = null;
+let mode = 'tap';
+let codeLang = 'yaml';
+let selectedStrategy = null;
+let userOverrodeStrategy = false;
+let currentElement = null;
+let swipeStart = null;
+let _testRunning = false;
+let screenW = 393, screenH = 852;
+let hoverTimer = null;
+let isHovering = false;
+let highlightCanvas = null;
+let highlightCtx = null;
+let pressTimer = null;
+let pressStart = null;
+const LONG_PRESS_MS = 500;
+let _connWatchTimer = null;
+let _mjpegRetryTimer = null;
+let _actionBusy = false;
+let _lastHoverPick = null;
+let _deviceReady = false;
+let _hoverAbort = null;
+let _recorderPlatform = 'ios';
+const HOVER_DEBOUNCE_MS = 800;
+let _connRecovering = false;
+let _connFailStreak = 0;
+let _lastRecoverAt = 0;
+const CONN_FAIL_THRESHOLD = 3;
+const CONN_RECOVER_COOLDOWN_MS = 90000;
+const CONN_WATCH_INTERVAL_MS = 15000;
+
+// ── Screen stream (WebSocket + HTTP poll fallback) ──
+const RECORDER_BUILD = '20260708-import-perf';
+const PHASE_MSG = {
+  starting: '正在启动录制服务…',
+  wda_session: '正在连接设备与 App…',
+  mjpeg: '正在配置画面流…',
+  ready: '设备已就绪',
+  error: '设备连接失败',
+};
+let _pollFastMode = true;
+let _firstFrameToastShown = false;
+let _pollIntervalMs = 280;
+let _pollTick = null;
+let _screenWs = null;
+let _screenRetryTimer = null;
+let _pollTimer = null;
+let _gotScreenFrame = false;
+let _screenBlobUrl = null;
+
+function stopScreenStream() {
+  clearTimeout(_screenRetryTimer);
+  if (_pollTimer) {
+    clearInterval(_pollTimer);
+    _pollTimer = null;
+  }
+  if (_screenWs) {
+    _screenWs.close();
+    _screenWs = null;
+  }
+  if (_screenBlobUrl) {
+    URL.revokeObjectURL(_screenBlobUrl);
+    _screenBlobUrl = null;
+  }
+}
+
+function setConnBadge(kind, text) {
+  const el = document.getElementById('connBadge');
+  if (!el) return;
+  el.className = `conn-badge ${kind}`;
+  el.textContent = text;
+}
+
+function _phaseMessage(phase, error) {
+  const base = PHASE_MSG[phase] || '正在准备…';
+  return phase === 'error' && error ? `${base}: ${error}` : base;
+}
+
+function _showScreenPlaceholder(text) {
+  const placeholder = document.getElementById('screenPlaceholder');
+  if (!placeholder) return;
+  placeholder.style.display = 'flex';
+  const label = placeholder.querySelector('span');
+  if (label) label.textContent = text;
+}
+
+function _onScreenFrame(blobOrB64, width, height) {
+  _gotScreenFrame = true;
+  if (typeof blobOrB64 === 'string') {
+    img.src = `data:image/jpeg;base64,${blobOrB64}`;
+  } else {
+    if (_screenBlobUrl) URL.revokeObjectURL(_screenBlobUrl);
+    _screenBlobUrl = URL.createObjectURL(blobOrB64);
+    img.src = _screenBlobUrl;
+  }
+  if (width) screenW = width;
+  if (height) screenH = height;
+  document.getElementById('deviceMeta').textContent = `${screenW}x${screenH}`;
+  const placeholder = document.getElementById('screenPlaceholder');
+  if (placeholder) placeholder.style.display = 'none';
+  ensureCanvas();
+}
+
+function startPollScreen() {
+  if (_pollTimer) return;
+  if (_screenWs) {
+    _screenWs.close();
+    _screenWs = null;
+  }
+  _showScreenPlaceholder('正在加载设备画面…');
+  _pollTick = async () => {
+    if (_actionBusy || _testRunning) return;
+    try {
+      const fastQ = _pollFastMode ? '&fast=1' : '';
+      const resp = await fetch(`${API}/api/screen/jpeg?t=${Date.now()}${fastQ}`, { cache: 'no-store' });
+      if (resp.status === 503) {
+        const body = await resp.json().catch(() => ({}));
+        _showScreenPlaceholder(_phaseMessage(body.phase || 'starting', body.error));
+        setConnBadge('pending', _phaseMessage(body.phase || 'starting', ''));
+        return;
+      }
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const blob = await resp.blob();
+      const wasFirst = !_gotScreenFrame;
+      _onScreenFrame(blob);
+      if (wasFirst) {
+        _pollFastMode = false;
+        if (_pollTimer) {
+          clearInterval(_pollTimer);
+          _pollTimer = setInterval(_pollTick, _pollIntervalMs);
+        }
+        setConnBadge('ok', '已连接');
+        if (!_firstFrameToastShown) {
+          _firstFrameToastShown = true;
+          showToast('设备画面已连接，可以开始录制', 'success');
+        }
+      }
+    } catch (e) {
+      _showScreenPlaceholder('设备画面加载失败，正在重试…');
+    }
+  };
+  _pollTick();
+  _pollTimer = setInterval(_pollTick, _pollIntervalMs);
+}
+
+function startScreenStream() {
+  stopScreenStream();
+  _gotScreenFrame = false;
+  _showScreenPlaceholder('正在连接设备画面…');
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  _screenWs = new WebSocket(`${proto}//${location.host}/ws/screen`);
+  _screenWs.onmessage = (ev) => {
+    let msg;
+    try { msg = JSON.parse(ev.data); } catch { return; }
+    if (msg.type === 'frame' && msg.image) {
+      _onScreenFrame(msg.image, msg.width, msg.height);
+    } else if (msg.type === 'error') {
+      _showScreenPlaceholder(`画面错误: ${msg.message || 'unknown'}`);
+    }
+  };
+  _screenWs.onerror = () => _showScreenPlaceholder('WebSocket 连接失败，切换截图模式…');
+  _screenWs.onclose = () => {
+    _screenWs = null;
+    if (!_gotScreenFrame) {
+      startPollScreen();
+      return;
+    }
+    _screenRetryTimer = setTimeout(startScreenStream, 3000);
+  };
+  setTimeout(() => {
+    if (!_gotScreenFrame && !_pollTimer) startPollScreen();
+  }, 3500);
+  fetchDeviceMeta();
+}
+
+// legacy name used by recover/test hooks
+function startMjpeg() {
+  startPollScreen();
+}
+
+// ── Device elements ──────────────────────────────────
+const frame = document.getElementById('deviceFrame');
+const img = document.getElementById('screenImg');
+document.getElementById('buildTag').textContent = RECORDER_BUILD;
+
+function bootRecorder() {
+  initPage();
+}
+
+async function waitForReady(maxMs = 120000) {
+  const start = Date.now();
+  while (Date.now() - start < maxMs) {
+    const r = await apiGet('/api/ready', { silent: true });
+    const phase = r.phase || 'starting';
+    const msg = _phaseMessage(phase, r.error);
+    setConnBadge(phase === 'ready' ? 'ok' : (phase === 'error' ? 'error' : 'pending'), msg);
+    _showScreenPlaceholder(msg);
+    if (r.build) document.getElementById('buildTag').textContent = r.build;
+    if (r.ready) {
+      _deviceReady = true;
+      return true;
+    }
+    if (phase === 'error') {
+      showToast(r.error || '设备连接失败，请检查 iPhone 与 WDA', 'error');
+      return false;
+    }
+    await new Promise(res => setTimeout(res, 500));
+  }
+  showToast('设备就绪超时，请确认手机已连接后刷新页面', 'error');
+  setConnBadge('error', '连接超时');
+  return false;
+}
+
+function applyDeviceMeta(device) {
+  if (!device || device.error) return;
+  screenW = device.screenWidth || device.windowWidth || screenW;
+  screenH = device.screenHeight || device.windowHeight || screenH;
+  const name = device.device?.name || device.name || device.model || '';
+  const meta = name ? `${name} · ${screenW}×${screenH}` : `${screenW}×${screenH}`;
+  document.getElementById('deviceMeta').textContent = meta;
+}
+
+function renderStepsList(steps) {
+  document.getElementById('stepCount').textContent = steps.length;
+  const list = document.getElementById('stepsList');
+  let html = _insertBtn(0);
+  steps.forEach((s, i) => {
+    html += `<div class="step-item" draggable="true" data-idx="${i}"
+      ondragstart="onStepDragStart(event,${i})"
+      ondragover="onStepDragOver(event)"
+      ondragleave="onStepDragLeave(event)"
+      ondrop="onStepDrop(event,${i})"
+      ondragend="onStepDragEnd(event)"
+      ondblclick="openEditStep(${i})">
+      <span class="step-drag" title="拖拽排序">☰</span>
+      <span class="step-move-btns">
+        <button type="button" class="step-move" onclick="event.stopPropagation();moveStepUp(${i})" ${i === 0 ? 'disabled' : ''} title="上移">↑</button>
+        <button type="button" class="step-move" onclick="event.stopPropagation();moveStepDown(${i})" ${i === steps.length - 1 ? 'disabled' : ''} title="下移">↓</button>
+      </span>
+      <span class="idx">${i+1}</span>
+      <span class="edit-btn" onclick="openEditStep(${i})" title="编辑">✎</span>
+      <span class="act">${s.action}</span>
+      <span class="loc">${_stepSummary(s)}</span>
+      <span class="del" onclick="event.stopPropagation();deleteStep(${i})">&times;</span>
+    </div>` + _insertBtn(i + 1);
+  });
+  list.innerHTML = html;
+}
+
+function applyBootstrap(data) {
+  if (!data) return;
+  if (data.platform) {
+    _recorderPlatform = data.platform;
+    if (data.platform === 'android') {
+      _pollIntervalMs = 650;
+      if (_pollTimer && _pollTick) {
+        clearInterval(_pollTimer);
+        _pollTimer = setInterval(_pollTick, _pollIntervalMs);
+      }
+    }
+  }
+  if (data.ready) _deviceReady = true;
+  _allSteps = data.steps || [];
+  updateRecordingUI(!!data.is_recording);
+  renderStepsList(_allSteps);
+  if (data.catalog) {
+    applyTestCatalog(data.catalog);
+  }
+  if (_allSteps.length > 0) {
+    _invalidateCodeCache();
+    refreshCode();
+  }
+  applyDeviceMeta(data.device);
+  if (data.build) document.getElementById('buildTag').textContent = data.build;
+}
+
+async function initPage() {
+  try {
+    initTestLogResize();
+    setConnBadge('pending', '正在加载…');
+    startPollScreen();
+
+    const boot = await apiGet('/api/bootstrap', { silent: true });
+    applyBootstrap(boot);
+    if (!boot.catalog) {
+      loadTestCatalog().then(() => scheduleDraftCaseBackfill());
+    } else {
+      scheduleDraftCaseBackfill();
+    }
+
+    waitForReady().then((ready) => {
+      if (ready) {
+        _deviceReady = true;
+        setConnBadge('ok', '已连接');
+        fetchDeviceMeta();
+      } else if (!boot.ready) {
+        showToast('设备尚未完全就绪，画面将自动重试', 'error');
+      }
+    });
+  } catch (e) {
+    console.error('initPage failed', e);
+    _showScreenPlaceholder('页面初始化失败，请刷新或运行 ./sc start');
+    setConnBadge('error', '初始化失败');
+    showToast('页面初始化失败', 'error');
+  }
+}
+
+async function recoverConnection() {
+  if (_connRecovering) return;
+  const now = Date.now();
+  if (now - _lastRecoverAt < CONN_RECOVER_COOLDOWN_MS) return;
+  _connRecovering = true;
+  _lastRecoverAt = now;
+  try {
+    showToast('设备连接中断，正在恢复...', 'error');
+    await apiPost('/api/serve/restart', {});
+    await new Promise(r => setTimeout(r, 3000));
+    startMjpeg();
+    await fetchDeviceMeta();
+    _connFailStreak = 0;
+    showToast('设备连接已恢复', 'success');
+  } catch (e) {
+    showToast('恢复失败，请运行 ./scripts/start_recording.sh', 'error');
+  } finally {
+    _connRecovering = false;
+  }
+}
+
+function startConnWatch() {
+  stopConnWatch();
+  _connWatchTimer = setInterval(async () => {
+    const status = await apiGet('/api/connection/health');
+    if (!status || status.test_running || status.serve_restarting) {
+      _connFailStreak = 0;
+      return;
+    }
+    if (status.ok) {
+      _connFailStreak = 0;
+      return;
+    }
+    _connFailStreak += 1;
+    if (_connFailStreak >= CONN_FAIL_THRESHOLD && (status.needs_recovery || !status.wda)) {
+      await recoverConnection();
+    }
+  }, CONN_WATCH_INTERVAL_MS);
+}
+
+function stopConnWatch() {
+  if (_connWatchTimer) {
+    clearInterval(_connWatchTimer);
+    _connWatchTimer = null;
+  }
+}
+
+async function fetchDeviceMeta() {
+  try {
+    const info = await apiGet('/api/device');
+    screenW = info.screenWidth || info.windowWidth || 393;
+    screenH = info.screenHeight || info.windowHeight || 852;
+    document.getElementById('deviceMeta').textContent = `${screenW}x${screenH}`;
+  } catch (e) {
+    setTimeout(fetchDeviceMeta, 5000);
+  }
+}
+
+function ensureCanvas() {
+  if (!highlightCanvas) {
+    highlightCanvas = frame.querySelector('canvas');
+  }
+  if (!highlightCanvas) return;
+  const r = img.getBoundingClientRect();
+  if (highlightCanvas.width !== r.width || highlightCanvas.height !== r.height) {
+    highlightCanvas.width = r.width;
+    highlightCanvas.height = r.height;
+  }
+  highlightCtx = highlightCanvas.getContext('2d');
+}
+
+function drawHighlight(elem) {
+  ensureCanvas();
+  if (!highlightCtx || !elem) return;
+  const r = img.getBoundingClientRect();
+  if (r.width === 0 || r.height === 0) return;
+  const scaleX = r.width / screenW;
+  const scaleY = r.height / screenH;
+  const x = elem.x * scaleX;
+  const y = elem.y * scaleY;
+  const w = elem.width * scaleX;
+  const h = elem.height * scaleY;
+  highlightCtx.clearRect(0, 0, highlightCanvas.width, highlightCanvas.height);
+  highlightCtx.strokeStyle = '#f59e0b';
+  highlightCtx.lineWidth = 2;
+  highlightCtx.setLineDash([4, 3]);
+  highlightCtx.strokeRect(x, y, w, h);
+  highlightCtx.fillStyle = 'rgba(245, 158, 11, 0.15)';
+  highlightCtx.fillRect(x, y, w, h);
+  const label = elem.name || elem.label || elem.type.replace('XCUIElementType', '');
+  if (label) {
+    highlightCtx.setLineDash([]);
+    highlightCtx.font = '11px -apple-system, sans-serif';
+    const tw = highlightCtx.measureText(label).width + 8;
+    const lx = Math.min(x, highlightCanvas.width - tw);
+    const ly = Math.max(y - 18, 0);
+    highlightCtx.fillStyle = 'rgba(245, 158, 11, 0.9)';
+    highlightCtx.fillRect(lx, ly, tw, 16);
+    highlightCtx.fillStyle = '#000';
+    highlightCtx.fillText(label, lx + 4, ly + 12);
+  }
+}
+
+function clearHighlight() {
+  if (highlightCtx && highlightCanvas) {
+    highlightCtx.clearRect(0, 0, highlightCanvas.width, highlightCanvas.height);
+  }
+}
+
+function setTestRunning(running) {
+  _testRunning = !!running;
+  document.body.classList.toggle('test-running', _testRunning);
+  const panel = document.querySelector('.device-panel');
+  panel?.classList.toggle('test-running', _testRunning);
+  if (running) {
+    _testRunStartAt = Date.now();
+    _testStaleToastShown = false;
+    setConnBadge('pending', '用例运行中（设备由测试接管）');
+    panel?.setAttribute(
+      'data-run-hint',
+      '用例运行中\n录制画面暂时断开属正常\n测试结束后将自动恢复',
+    );
+    _showScreenPlaceholder('用例执行中…\n设备连接已由 pytest 临时接管\n完成后画面将自动恢复');
+  }
+}
+
+function _eventClientXY(e) {
+  if (e.changedTouches && e.changedTouches[0]) {
+    return { x: e.changedTouches[0].clientX, y: e.changedTouches[0].clientY };
+  }
+  return { x: e.clientX, y: e.clientY };
+}
+
+function _pctFromEvent(e, rect) {
+  const { x, y } = _eventClientXY(e);
+  return {
+    xPct: (x - rect.left) / rect.width * 100,
+    yPct: (y - rect.top) / rect.height * 100,
+  };
+}
+
+function onFramePointerDown(e) {
+  if (_testRunning || _actionBusy) return;
+  const r = img.getBoundingClientRect();
+  if (r.width === 0 || r.height === 0) return;
+  const { xPct, yPct } = _pctFromEvent(e, r);
+  if (xPct < 0 || xPct > 100 || yPct < 0 || yPct > 100) return;
+
+  if (_stepEditorOpen()) return;
+
+  if (mode === 'swipe') {
+    swipeStart = { x: xPct, y: yPct };
+    return;
+  }
+  if (mode === 'tap') {
+    pressStart = Date.now();
+  }
+}
+
+async function onFramePointerUp(e) {
+  if (_testRunning || _actionBusy) return;
+  if (!_deviceReady) {
+    showToast('设备尚未就绪，请稍候', 'error');
+    return;
+  }
+  const r = img.getBoundingClientRect();
+  if (r.width === 0 || r.height === 0) return;
+  const { xPct, yPct } = _pctFromEvent(e, r);
+  if (xPct < 0 || xPct > 100 || yPct < 0 || yPct > 100) return;
+
+  const pointStr = `${xPct.toFixed(0)}%,${yPct.toFixed(0)}%`;
+
+  if (_stepEditorOpen()) {
+    const clickPt = _eventClientXY(e);
+    showClickIndicator(clickPt.x - r.left, clickPt.y - r.top);
+    clearTimeout(hoverTimer);
+    isHovering = false;
+    clearHighlight();
+    await _pickLocatorForStepEditor(xPct, yPct, pointStr);
+    return;
+  }
+
+  const isLongPress = mode === 'tap' && pressStart && (Date.now() - pressStart >= LONG_PRESS_MS);
+  pressStart = null;
+
+  if (mode === 'swipe' && swipeStart) {
+    const dx = xPct - swipeStart.x;
+    const dy = yPct - swipeStart.y;
+    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+      const s = `${swipeStart.x.toFixed(0)}%,${swipeStart.y.toFixed(0)}%`;
+      const end = `${xPct.toFixed(0)}%,${yPct.toFixed(0)}%`;
+      const swipeResult = await apiPost('/api/action/swipe', { start: s, end: end, duration: 500 });
+      swipeStart = null;
+      refreshSteps();
+      if (document.getElementById('autoAssertToggle').checked
+          && swipeResult && swipeResult.assert_suggestions && swipeResult.assert_suggestions.length > 0) {
+        showAssertSuggestions(swipeResult.assert_suggestions, swipeResult.page_ids || []);
+      }
+      return;
+    }
+    swipeStart = null;
+  }
+
+  if (mode !== 'tap' && mode !== 'wait' && mode !== 'assert' && mode !== 'back') return;
+
+  const clickPt = _eventClientXY(e);
+  showClickIndicator(clickPt.x - r.left, clickPt.y - r.top);
+  clearTimeout(hoverTimer);
+  isHovering = false;
+  clearHighlight();
+
+  _actionBusy = true;
+  frame.classList.add('busy');
+  try {
+    if (mode === 'tap') {
+      const tapBody = {
+        x_pct: xPct,
+        y_pct: yPct,
+        long_press: isLongPress,
+        fallback_point: pointStr,
+      };
+      const useCached =
+        _lastHoverPick &&
+        Math.abs(_lastHoverPick.x - xPct) < 3 &&
+        Math.abs(_lastHoverPick.y - yPct) < 3 &&
+        _lastHoverPick.data;
+      if (useCached) {
+        tapBody.pick = _lastHoverPick.data;
+      }
+      if (userOverrodeStrategy && selectedStrategy) {
+        tapBody.strategy = selectedStrategy;
+      }
+      const result = await apiPost('/api/action/tap-at', tapBody);
+      if (result && result.success === false) {
+        showToast('操作失败: ' + (result.error || 'unknown'), 'error');
+        return;
+      }
+      if (result && result.pick) {
+        currentElement = result.pick;
+        renderElementInfo(result.pick);
+        if (!userOverrodeStrategy) {
+          selectedStrategy = result.pick.strategies?.find(s => s.recommended)
+            || result.pick.strategies?.[0];
+        }
+      }
+      userOverrodeStrategy = false;
+      refreshSteps();
+      if (document.getElementById('autoAssertToggle').checked) {
+        _pollAssertSuggestions();
+      }
+      return;
+    }
+
+    const useCached =
+      _lastHoverPick &&
+      Math.abs(_lastHoverPick.x - xPct) < 3 &&
+      Math.abs(_lastHoverPick.y - yPct) < 3 &&
+      _lastHoverPick.data;
+    if (useCached) {
+      currentElement = _lastHoverPick.data;
+      renderElementInfo(_lastHoverPick.data);
+      if (!userOverrodeStrategy) {
+        selectedStrategy = _lastHoverPick.data.strategies?.find(s => s.recommended)
+          || _lastHoverPick.data.strategies?.[0];
+      }
+    } else {
+      await pickElement(xPct, yPct);
+    }
+
+    if (!selectedStrategy) return;
+    const locator = {};
+    locator[selectedStrategy.type] = selectedStrategy.value;
+    if (selectedStrategy.index !== undefined) {
+      locator.index = selectedStrategy.index;
+    }
+
+    let result = null;
+    if (mode === 'wait') {
+      result = await apiPost('/api/action/wait', { locator, timeout: 5000 });
+    } else if (mode === 'assert') {
+      result = await apiPost('/api/action/assert_visible', { locator });
+    } else if (mode === 'back') {
+      result = await apiPost('/api/action/back', {});
+    }
+
+    if (result && result.success === false) {
+      showToast('操作失败: ' + (result.error || 'unknown'), 'error');
+      return;
+    }
+
+    userOverrodeStrategy = false;
+
+    if (mode === 'back' || mode === 'wait' || mode === 'assert') {
+      const tapBtn = document.querySelector('.mode-btn[data-mode="tap"]');
+      if (tapBtn) setMode('tap', tapBtn);
+    }
+
+    refreshSteps();
+
+    if (document.getElementById('autoAssertToggle').checked) {
+      _pollAssertSuggestions();
+    }
+  } finally {
+    _actionBusy = false;
+    frame.classList.remove('busy');
+  }
+}
+
+frame.addEventListener('mousedown', onFramePointerDown);
+frame.addEventListener('mouseup', onFramePointerUp);
+frame.addEventListener('touchstart', onFramePointerDown, { passive: true });
+frame.addEventListener('touchend', onFramePointerUp, { passive: true });
+
+async function _pollAssertSuggestions(retries = 10, interval = 500) {
+  for (let i = 0; i < retries; i++) {
+    await new Promise(r => setTimeout(r, interval));
+    try {
+      const resp = await fetch('/api/action/suggestions');
+      const data = await resp.json();
+      if (data.ready && data.assert_suggestions && data.assert_suggestions.length > 0) {
+        showAssertSuggestions(data.assert_suggestions, data.page_ids || []);
+        return;
+      }
+      if (data.ready) return;
+    } catch (e) { /* retry */ }
+  }
+}
+
+function showClickIndicator(x, y) {
+  const el = document.createElement('div');
+  el.className = 'click-indicator';
+  el.style.left = x + 'px'; el.style.top = y + 'px';
+  frame.appendChild(el);
+  setTimeout(() => el.remove(), 600);
+}
+
+// ── Hover preview (mousemove → 右侧面板实时预览元素信息) ──
+frame.addEventListener('mousemove', (e) => {
+  if (!img.src || !_deviceReady || _actionBusy) return;
+  if (mode === 'swipe') { clearHighlight(); return; }
+  const r = img.getBoundingClientRect();
+  if (r.width === 0 || r.height === 0) return;
+  const xPct = (e.clientX - r.left) / r.width * 100;
+  const yPct = (e.clientY - r.top) / r.height * 100;
+  if (xPct < 0 || xPct > 100 || yPct < 0 || yPct > 100) return;
+
+  clearTimeout(hoverTimer);
+  const debounceMs = _recorderPlatform === 'android' ? HOVER_DEBOUNCE_MS : 500;
+  hoverTimer = setTimeout(async () => {
+    if (!_deviceReady || _actionBusy) return;
+    if (_hoverAbort) _hoverAbort.abort();
+    _hoverAbort = new AbortController();
+    isHovering = true;
+    try {
+      const res = await apiPost(
+        '/api/element/at',
+        { x_pct: xPct, y_pct: yPct },
+        { signal: _hoverAbort.signal, silent: true },
+      );
+      if (res.success === false) return;
+      _lastHoverPick = { x: xPct, y: yPct, data: res, ts: Date.now() };
+      if (isHovering) {
+        renderElementInfo(res);
+        if (res.found && res.element) {
+          drawHighlight(res.element);
+        } else {
+          clearHighlight();
+        }
+      }
+    } catch (err) {
+      if (err.name === 'AbortError') return;
+      console.warn('hover pick failed', err);
+    }
+  }, debounceMs);
+});
+
+frame.addEventListener('mouseleave', () => {
+  clearTimeout(hoverTimer);
+  isHovering = false;
+  clearHighlight();
+});
+
+// ── Element picker ───────────────────────────────────
+async function pickElement(xPct, yPct) {
+  try {
+    const res = await apiPost('/api/element/at', { x_pct: xPct, y_pct: yPct });
+    if (res.success === false) {
+      showToast('Element pick failed: ' + (res.error || 'unknown'), 'error');
+      return;
+    }
+    currentElement = res;
+    renderElementInfo(res);
+
+    if (mode === 'tap' || mode === 'wait' || mode === 'assert' || _stepEditorOpen()) {
+      if (userOverrodeStrategy) {
+        const match = res.strategies?.find(s => s.type === selectedStrategy?.type);
+        if (match) selectedStrategy = match;
+      } else {
+        selectedStrategy = res.strategies?.find(s => s.recommended) || res.strategies?.[0];
+      }
+    }
+  } catch (err) {
+    showToast('Element pick failed: ' + err.message, 'error');
+  }
+}
+
+function renderElementInfo(data) {
+  const el = document.getElementById('elementInfo');
+  if (!data.found) {
+    el.innerHTML = '<div style="color:var(--text2)">No element found at this position</div>';
+    renderStrategies(data.strategies || []);
+    return;
+  }
+  const e = data.element;
+  el.innerHTML = `
+    <div><span class="label">Type: </span><span class="value">${e.type}</span></div>
+    <div><span class="label">ID: </span><span class="value">${e.name || '—'}</span></div>
+    <div><span class="label">Label: </span><span class="value">${e.label || '—'}</span></div>
+    <div><span class="label">Size: </span><span class="value">${e.width}x${e.height}</span></div>
+  `;
+  renderStrategies(data.strategies || []);
+}
+
+function renderStrategies(strategies) {
+  const list = document.getElementById('strategyList');
+  list.innerHTML = strategies.map((s, i) => {
+    const idxLabel = s.index !== undefined ? ` [${s.index}]` : '';
+    return `
+    <div class="strategy-item" onclick="selectStrategy(${i})">
+      <input type="radio" name="strategy" ${s.recommended ? 'checked' : ''}>
+      <span>${s.type}: <b>${s.value}</b>${idxLabel}</span>
+      <span class="badge ${s.confidence}">${s.confidence}</span>
+    </div>`;
+  }).join('');
+  if (!selectedStrategy) selectedStrategy = strategies.find(s => s.recommended) || strategies[0];
+  window._strategies = strategies;
+}
+
+function selectStrategy(idx) {
+  selectedStrategy = window._strategies[idx];
+  userOverrodeStrategy = true;
+  document.querySelectorAll('#strategyList input[type=radio]').forEach((r, i) => r.checked = i === idx);
+  _syncLocatorFromStrategy();
+}
+
+// ── Mode switching ───────────────────────────────────
+function setMode(m, btn) {
+  mode = m;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('inputRow').style.display = m === 'input' ? 'flex' : 'none';
+  document.getElementById('sleepRow').style.display = m === 'sleep' ? 'flex' : 'none';
+  frame.style.cursor = m === 'swipe' ? 'grab' : 'crosshair';
+}
+
+// ── Actions ──────────────────────────────────────────
+async function doInput() {
+  const text = document.getElementById('inputText').value;
+  if (!text) return;
+  const result = await apiPost('/api/action/input', { text });
+  document.getElementById('inputText').value = '';
+  refreshSteps();
+  if (document.getElementById('autoAssertToggle').checked
+      && result && result.assert_suggestions && result.assert_suggestions.length > 0) {
+    showAssertSuggestions(result.assert_suggestions, result.page_ids || []);
+  }
+  const tapBtn = document.querySelector('.mode-btn[data-mode="tap"]');
+  if (tapBtn) setMode('tap', tapBtn);
+}
+
+async function doSleep() {
+  const sec = parseInt(document.getElementById('sleepSeconds').value) || 5;
+  const res = await apiPost('/api/action/sleep', { seconds: sec });
+  refreshSteps();
+  showToast(`Added sleep(${sec}s)`, 'success');
+  const tapBtn = document.querySelector('.mode-btn[data-mode="tap"]');
+  if (tapBtn) setMode('tap', tapBtn);
+}
+
+// ── Recording control ────────────────────────────────
+let _isRecording = false;
+
+function updateRecordingUI(isRecording) {
+  _isRecording = !!isRecording;
+  document.getElementById('btnStart').style.display = isRecording ? 'none' : '';
+  document.getElementById('btnStop').style.display = isRecording ? '' : 'none';
+  document.getElementById('stepsList')?.classList.toggle('recording', isRecording);
+  const hint = document.getElementById('stepsHint');
+  if (hint) {
+    hint.textContent = isRecording
+      ? '录制中：在设备上操作会自动添加步骤；也可随时暂停后编辑或调整顺序'
+      : '已停止录制：可拖拽排序、双击编辑或插入步骤，右侧代码实时同步';
+  }
+  const badge = document.getElementById('statusBadge');
+  if (isRecording) {
+    badge.className = 'status recording';
+    badge.textContent = 'REC';
+    startConnWatch();
+  } else {
+    badge.className = 'status stopped';
+    badge.textContent = 'Stopped';
+    stopConnWatch();
+  }
+}
+
+async function startRecording() {
+  const btn = document.getElementById('btnStart');
+  if (btn.disabled) return;
+  const prevText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '启动中…';
+  try {
+    const hasSteps = _allSteps.length > 0;
+    const clearStepsOnStart = !hasSteps;
+    const res = await apiPost('/api/record/start', {
+      app_id: 'live.soulchill.ios',
+      clear_steps: clearStepsOnStart,
+    });
+    if (res.error) {
+      showToast(res.error || '启动录制失败', 'error');
+      return;
+    }
+    updateRecordingUI(true);
+    if (res.steps) {
+      _allSteps = res.steps;
+      renderStepsList(_allSteps);
+    }
+    showToast(hasSteps ? '继续录制' : '已开始录制，在设备上操作即可', 'success');
+  } catch (e) {
+    showToast('启动录制失败', 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = prevText;
+  }
+}
+
+async function stopRecording() {
+  await apiPost('/api/record/stop', {});
+  updateRecordingUI(false);
+  await refreshSteps();
+}
+
+async function clearSteps() {
+  if (_allSteps.length > 0 && !confirm('确定清空所有已录制步骤？')) return;
+  await apiPost('/api/record/clear', {});
+  await apiPost('/api/record/stop', {});
+  _invalidateCodeCache();
+  refreshSteps();
+  updateRecordingUI(false);
+}
+
+// ── Steps list ───────────────────────────────────────
+let _allSteps = [];
+
+function _stepSummary(s) {
+  const loc = Object.entries(s.locator || {}).map(([k,v]) => `${k}="${v}"`).join(' ') || '';
+  const params = Object.entries(s.params || {}).filter(([k]) => k !== 'app_id').map(([k,v]) => `${k}=${v}`).join(' ');
+  return `${loc} ${params}`.trim();
+}
+
+function _insertBtn(idx) {
+  return `<div class="step-insert"><button onclick="openInsertMenu(${idx})" title="在此插入步骤">＋</button></div>`;
+}
+
+async function refreshSteps(opts = {}) {
+  const skipCode = !!opts.skipCode;
+  const res = await apiGet('/api/record/steps', { silent: opts.silent });
+  _allSteps = res.steps || [];
+  updateRecordingUI(!!res.is_recording);
+  renderStepsList(_allSteps);
+  if (!skipCode) {
+    _invalidateCodeCache();
+    refreshCode();
+  }
+}
+
+async function deleteStep(idx) {
+  await fetch(`${API}/api/record/steps/${idx}`, { method: 'DELETE' });
+  closeStepEditor();
+  await refreshSteps();
+}
+
+let _dragStepIdx = null;
+
+function onStepDragStart(e, idx) {
+  _dragStepIdx = idx;
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', String(idx));
+  e.currentTarget.classList.add('dragging');
+}
+
+function onStepDragOver(e) {
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  e.currentTarget.classList.add('drag-over');
+}
+
+function onStepDragLeave(e) {
+  e.currentTarget.classList.remove('drag-over');
+}
+
+function onStepDragEnd(e) {
+  e.currentTarget.classList.remove('dragging');
+  document.querySelectorAll('.step-item.drag-over').forEach(el => el.classList.remove('drag-over'));
+  _dragStepIdx = null;
+}
+
+async function onStepDrop(e, toIdx) {
+  e.preventDefault();
+  e.stopPropagation();
+  e.currentTarget.classList.remove('drag-over');
+  let fromIdx = _dragStepIdx;
+  if (fromIdx === null) {
+    const raw = e.dataTransfer.getData('text/plain');
+    fromIdx = raw === '' ? null : parseInt(raw, 10);
+  }
+  if (fromIdx === null || Number.isNaN(fromIdx) || fromIdx === toIdx) return;
+  await moveStep(fromIdx, toIdx, { silent: true });
+}
+
+async function moveStep(fromIdx, toIdx, opts = {}) {
+  const res = await apiPost('/api/record/steps/move', {
+    from_index: fromIdx,
+    to_index: toIdx,
+  });
+  if (res && res.success !== false) {
+    await refreshSteps();
+    if (!opts.silent) showToast('步骤已移动', 'success');
+  } else {
+    showToast(res?.error || '移动步骤失败', 'error');
+  }
+}
+
+async function moveStepUp(idx) {
+  if (idx <= 0) return;
+  await moveStep(idx, idx - 1);
+}
+
+async function moveStepDown(idx) {
+  if (idx >= _allSteps.length - 1) return;
+  await moveStep(idx, idx + 1);
+}
+
+// ── Insert / Edit step (floating, non-blocking) ──────
+function _stepEditorOpen() {
+  return !!document.getElementById('stepEditorPanel');
+}
+
+function closeStepEditor() {
+  document.getElementById('stepEditorPanel')?.remove();
+  document.body.classList.remove('step-editor-open');
+}
+
+function _locatorFromStrategy(strategy, fallbackPoint) {
+  if (!strategy) {
+    return fallbackPoint ? { point: fallbackPoint } : {};
+  }
+  const locator = {};
+  locator[strategy.type] = strategy.value;
+  if (strategy.index !== undefined) locator.index = strategy.index;
+  return locator;
+}
+
+function _fillStepEditorLocator(locator) {
+  const ta = document.getElementById('_ins_locator') || document.getElementById('_edit_locator');
+  if (ta) ta.value = JSON.stringify(locator, null, 2);
+}
+
+function _syncLocatorFromStrategy() {
+  if (!_stepEditorOpen() || !selectedStrategy) return;
+  _fillStepEditorLocator(_locatorFromStrategy(selectedStrategy));
+}
+
+function _mountStepEditorPanel(title, bodyHtml, footerHtml) {
+  closeStepEditor();
+  const dock = document.createElement('div');
+  dock.id = 'stepEditorPanel';
+  dock.className = 'step-editor-float';
+  dock.innerHTML = `<div class="edit-panel">
+    <div class="edit-panel-header"><h3>${title}</h3><button class="close-btn" onclick="closeStepEditor()">&times;</button></div>
+    <div class="step-editor-hint">弹窗不阻挡操作 · 点击左侧设备画面自动填入 Locator</div>
+    ${bodyHtml}
+    ${footerHtml}
+  </div>`;
+  document.body.appendChild(dock);
+  document.body.classList.add('step-editor-open');
+}
+
+async function _pickLocatorForStepEditor(xPct, yPct, pointStr) {
+  _actionBusy = true;
+  frame.classList.add('busy');
+  try {
+    const useCached =
+      _lastHoverPick &&
+      Math.abs(_lastHoverPick.x - xPct) < 3 &&
+      Math.abs(_lastHoverPick.y - yPct) < 3 &&
+      _lastHoverPick.data;
+    if (useCached) {
+      currentElement = _lastHoverPick.data;
+      renderElementInfo(_lastHoverPick.data);
+      if (!userOverrodeStrategy) {
+        selectedStrategy = _lastHoverPick.data.strategies?.find(s => s.recommended)
+          || _lastHoverPick.data.strategies?.[0];
+      }
+    } else {
+      await pickElement(xPct, yPct);
+    }
+
+    const locator = _locatorFromStrategy(selectedStrategy, pointStr);
+    _fillStepEditorLocator(locator);
+    const summary = selectedStrategy
+      ? `${selectedStrategy.type}=${selectedStrategy.value}`
+      : `point=${pointStr}`;
+    showToast(`已填入 Locator: ${summary}`, 'success');
+  } finally {
+    _actionBusy = false;
+    frame.classList.remove('busy');
+  }
+}
+
+function openInsertMenu(idx) {
+  const actions = ['sleep','tapOn','longPressOn','inputText','swipe','scroll','back','pressKey','launchApp','assertVisible','assertNotVisible'];
+  _mountStepEditorPanel(
+    `插入步骤 (位置 ${idx + 1})`,
+    `<div class="edit-panel-body">
+      <label>Action<select id="_ins_action">${actions.map(a => `<option value="${a}" ${a === 'sleep' ? 'selected' : ''}>${a}</option>`).join('')}</select></label>
+      <label>Locator (JSON)<textarea id="_ins_locator" placeholder='例: {"id":"tab_home"}'>{}</textarea></label>
+      <label>Params (JSON)<textarea id="_ins_params" placeholder='例: {"seconds":5}'>{"seconds": 5}</textarea></label>
+    </div>`,
+    `<div class="edit-panel-footer">
+      <button class="btn" onclick="closeStepEditor()">取消</button>
+      <button class="btn primary" onclick="doInsertStep(${idx})">插入</button>
+    </div>`,
+  );
+  document.getElementById('_ins_action').addEventListener('change', e => {
+    const pa = document.getElementById('_ins_params');
+    if (e.target.value === 'sleep') pa.value = '{"seconds": 5}';
+    else pa.value = '{}';
+  });
+}
+
+async function doInsertStep(idx) {
+  const action = document.getElementById('_ins_action').value;
+  let locator, params;
+  try { locator = JSON.parse(document.getElementById('_ins_locator').value); } catch { locator = {}; }
+  try { params = JSON.parse(document.getElementById('_ins_params').value); } catch { params = {}; }
+  const res = await apiPost(`/api/record/steps/${idx}/insert`, { action, locator, params });
+  if (res && res.success === false) {
+    showToast('插入步骤失败', 'error');
+    return;
+  }
+  closeStepEditor();
+  await refreshSteps();
+  showToast('步骤已插入', 'success');
+}
+
+// ── Edit step ────────────────────────────────────────
+function openEditStep(idx) {
+  const s = _allSteps[idx];
+  if (!s) return;
+  const actions = ['sleep','tapOn','longPressOn','inputText','swipe','scroll','back','pressKey','launchApp','assertVisible','assertNotVisible','stopApp','eraseText'];
+  _mountStepEditorPanel(
+    `编辑步骤 #${idx + 1}`,
+    `<div class="edit-panel-body">
+      <label>Action<select id="_edit_action">${actions.map(a => `<option value="${a}" ${a === s.action ? 'selected' : ''}>${a}</option>`).join('')}</select></label>
+      <label>Locator (JSON)<textarea id="_edit_locator">${JSON.stringify(s.locator || {}, null, 2)}</textarea></label>
+      <label>Params (JSON)<textarea id="_edit_params">${JSON.stringify(s.params || {}, null, 2)}</textarea></label>
+    </div>`,
+    `<div class="edit-panel-footer">
+      <button class="btn danger" onclick="deleteStep(${idx});closeStepEditor()">删除</button>
+      <span style="flex:1"></span>
+      <button class="btn" onclick="closeStepEditor()">取消</button>
+      <button class="btn primary" onclick="doSaveStep(${idx})">保存</button>
+    </div>`,
+  );
+}
+
+async function doSaveStep(idx) {
+  let locator, params;
+  try { locator = JSON.parse(document.getElementById('_edit_locator').value); } catch { locator = undefined; }
+  try { params = JSON.parse(document.getElementById('_edit_params').value); } catch { params = undefined; }
+  const body = { action: document.getElementById('_edit_action').value };
+  if (locator !== undefined) body.locator = locator;
+  if (params !== undefined) body.params = params;
+  const res = await apiPost(`/api/record/steps/${idx}`, body, { method: 'PUT' });
+  if (res && res.success === false) {
+    showToast('保存步骤失败', 'error');
+    return;
+  }
+  closeStepEditor();
+  await refreshSteps();
+  showToast('步骤已更新', 'success');
+}
+
+// ── Code preview ─────────────────────────────────────
+let _codeCache = { yaml: '', pycase: '' };
+let _caseImporting = false;
+
+function _invalidateCodeCache() {
+  _codeCache.yaml = '';
+  _codeCache.pycase = '';
+}
+
+function setCodeTab(lang, el, opts = {}) {
+  codeLang = lang;
+  document.querySelectorAll('.code-tab').forEach(t => t.classList.remove('active'));
+  if (el) el.classList.add('active');
+  if (!opts.skipRefresh) {
+    applyCodePreview();
+  }
+  const pathInput = document.getElementById('savePath');
+  pathInput.placeholder = 'File name (e.g. test_live)';
+  _saveExportFormDraft();
+}
+
+function applyCodePreview() {
+  const el = document.getElementById('codePreview');
+  const cached = _codeCache[codeLang];
+  if (cached) {
+    el.textContent = cached;
+    el.classList.remove('code-empty-hint');
+    return;
+  }
+  return refreshCode();
+}
+
+async function refreshCode() {
+  const el = document.getElementById('codePreview');
+  try {
+    const title = _getCaseTitle();
+    const qs = title ? `?case_title=${encodeURIComponent(title)}` : '';
+    const res = await fetch(`${API}/api/export/${codeLang}${qs}`);
+    const code = await res.text();
+    _codeCache[codeLang] = code;
+    el.textContent = code;
+    el.classList.remove('code-empty-hint');
+  } catch (err) {
+    el.textContent = '// Error loading code';
+    el.classList.remove('code-empty-hint');
+  }
+}
+
+function _getCaseTitle() {
+  return (document.getElementById('caseTitle')?.value || '').trim();
+}
+
+function _exportPayload(format, path) {
+  const payload = { format, path };
+  const title = _getCaseTitle();
+  if (title) payload.case_title = title;
+  return payload;
+}
+
+function _normalizeSaveName(input) {
+  let name = (input || '').trim();
+  if (!name) return '';
+  if (name.includes('/')) {
+    const parts = name.split('/');
+    name = parts[parts.length - 1];
+  }
+  name = name.replace(/\.(py|yaml)$/i, '');
+  if (!name.startsWith('test_')) name = 'test_' + name;
+  return name;
+}
+
+function _buildSavePath(input, lang) {
+  const name = _normalizeSaveName(input);
+  if (!name) return '';
+  if (input && input.includes('/')) return input;
+  if (lang === 'yaml') return `flows/recorded/${name}.yaml`;
+  return `pye2e/tests/recorded/${name}.py`;
+}
+
+async function saveToFile() {
+  const raw = document.getElementById('savePath').value;
+  const name = _normalizeSaveName(raw);
+  if (!name) {
+    showToast('请输入文件名（如 test_message_tab_filter_display）', 'error');
+    return;
+  }
+  const yamlPath = raw.includes('/') ? raw : `flows/recorded/${name}.yaml`;
+  const pyPath = `pye2e/tests/recorded/${name}.py`;
+  const yamlRes = await apiPost('/api/export/save', _exportPayload('yaml', yamlPath));
+  const pyRes = await apiPost('/api/export/save', _exportPayload('pycase', pyPath));
+  if (yamlRes.success && pyRes.success) {
+    _saveExportFormDraft();
+    showToast(`已保存 YAML + Python（${name}）`, 'success');
+  } else if (yamlRes.success || pyRes.success) {
+    showToast('部分保存成功，请检查文件', 'error');
+  }
+}
+
+function copyCode() {
+  const code = document.getElementById('codePreview').textContent;
+  navigator.clipboard.writeText(code).then(() => showToast('Copied!', 'success'));
+}
+
+let _testPollTimer = null;
+let _testRunFinished = false;
+let _testCatalog = null;
+let _testRunStartAt = 0;
+let _testStaleToastShown = false;
+
+function _formatElapsed(sec) {
+  const s = Math.max(0, sec || 0);
+  const mm = String(Math.floor(s / 60)).padStart(2, '0');
+  const ss = String(s % 60).padStart(2, '0');
+  return `${mm}:${ss}`;
+}
+
+function updateTestProgressUI(res) {
+  const statusEl = document.getElementById('testStatus');
+  const progressEl = document.getElementById('testProgress');
+  const panel = document.querySelector('.device-panel');
+  if (!statusEl || !res) return;
+
+  if (res.running) {
+    const elapsed = res.elapsed_sec != null
+      ? res.elapsed_sec
+      : Math.floor((Date.now() - (_testRunStartAt || Date.now())) / 1000);
+    const phase = res.phase_label || '运行中…';
+    statusEl.textContent = `⏳ ${phase} (${_formatElapsed(elapsed)})`;
+    statusEl.className = 'test-status-running';
+
+    const parts = [];
+    if (res.current_case) {
+      parts.push(`当前: ${res.current_case.split('::').pop()}`);
+    }
+    if (res.last_line) {
+      parts.push(`最新日志: ${res.last_line.slice(0, 80)}`);
+    }
+    if (res.log_stale_sec > 45) {
+      parts.push(`⚠️ 已 ${Math.round(res.log_stale_sec)}s 无新日志（可能仍在执行慢步骤）`);
+    }
+    if (progressEl) {
+      progressEl.textContent = parts.join(' · ') || '正在初始化，请稍候…';
+    }
+    if (panel && res.phase_label) {
+      panel.setAttribute('data-run-hint', `${phase}\n已用时 ${_formatElapsed(elapsed)}`);
+    }
+
+    if (res.log_stale_sec > 120 && !_testStaleToastShown) {
+      _testStaleToastShown = true;
+      showToast(
+        `用例已运行 ${_formatElapsed(elapsed)}，日志 ${Math.round(res.log_stale_sec)}s 未更新。可能正在执行较慢步骤，请继续等待或点 Stop 中止。`,
+        'error',
+      );
+    }
+  }
+}
+
+function _buildFailureLogExtra(res) {
+  const lines = [];
+  if (res.failure_hint) {
+    lines.push('═══ 失败原因 ═══', res.failure_hint);
+  }
+  if (res.failure_details && res.failure_details.length > 1) {
+    lines.push('', '可能原因：');
+    res.failure_details.forEach((d, i) => lines.push(`  ${i + 1}. ${d}`));
+  }
+  if (res.failure_summary) {
+    lines.push('', '── 日志摘要 ──', res.failure_summary);
+  }
+  if (res.report_dir) {
+    lines.push('', `📊 报告目录: ${res.report_dir}`);
+  }
+  return lines.length ? `\n\n${lines.join('\n')}` : '';
+}
+
+function showTestOutputPanel() {
+  const panel = document.getElementById('testOutput');
+  const resizer = document.getElementById('testLogResizer');
+  panel.classList.add('visible');
+  if (resizer) resizer.style.display = 'flex';
+}
+
+function updateReportLink(info) {
+  const btn = document.getElementById('reportLinkBtn');
+  if (!btn) return;
+  const url = info && (info.report_url || '');
+  if (url) {
+    btn.href = url;
+    btn.style.display = '';
+    btn.title = info.report_slug ? `报告: ${info.report_slug}` : '打开 HTML 报告';
+  } else {
+    btn.style.display = 'none';
+    btn.href = '#';
+  }
+}
+
+function initTestLogResize() {
+  const panel = document.getElementById('testOutput');
+  const resizer = document.getElementById('testLogResizer');
+  if (!panel || !resizer) return;
+
+  const savedH = parseInt(localStorage.getItem('testLogHeight') || '', 10);
+  if (savedH >= 100) {
+    panel.style.height = `${savedH}px`;
+    panel.style.setProperty('--test-log-h', `${savedH}px`);
+  }
+
+  let dragging = false;
+  let startY = 0;
+  let startH = 0;
+
+  resizer.addEventListener('mousedown', (e) => {
+    if (!panel.classList.contains('visible')) return;
+    dragging = true;
+    startY = e.clientY;
+    startH = panel.offsetHeight;
+    resizer.classList.add('active');
+    document.body.style.cursor = 'row-resize';
+    document.body.style.userSelect = 'none';
+    e.preventDefault();
+  });
+
+  document.addEventListener('mousemove', (e) => {
+    if (!dragging) return;
+    const delta = startY - e.clientY;
+    const maxH = Math.min(window.innerHeight * 0.55, 480);
+    const h = Math.max(100, Math.min(maxH, startH + delta));
+    panel.style.height = `${h}px`;
+    panel.style.setProperty('--test-log-h', `${h}px`);
+  });
+
+  document.addEventListener('mouseup', () => {
+    if (!dragging) return;
+    dragging = false;
+    resizer.classList.remove('active');
+    document.body.style.cursor = '';
+    document.body.style.userSelect = '';
+    if (panel.classList.contains('visible')) {
+      localStorage.setItem('testLogHeight', String(panel.offsetHeight));
+    }
+  });
+}
+
+function applyTestCatalog(data) {
+  if (!data || !data.directories) return;
+  _testCatalog = data;
+  const dirSel = document.getElementById('caseDirSelect');
+  dirSel.innerHTML = data.directories.map(d =>
+    `<option value="${d.path}">${d.label}</option>`,
+  ).join('');
+  const draft = _readExportFormDraft();
+  if (draft.caseDir && [...dirSel.options].some(o => o.value === draft.caseDir)) {
+    dirSel.value = draft.caseDir;
+  }
+  refreshCaseFileSelect();
+  const fileSel = document.getElementById('caseFileSelect');
+  if (draft.caseFile && fileSel && [...fileSel.options].some(o => o.value === draft.caseFile)) {
+    fileSel.value = draft.caseFile;
+  }
+  if (draft.codeLang) {
+    const tab = document.querySelector(`.code-tab[data-lang="${draft.codeLang}"]`);
+    if (tab) setCodeTab(draft.codeLang, tab, { skipRefresh: true });
+  }
+  _restoreExportFormFields(draft);
+}
+
+async function loadTestCatalog() {
+  const data = await apiGet('/api/test/catalog', { silent: true });
+  applyTestCatalog(data);
+}
+
+function refreshCaseFileSelect() {
+  const dirSel = document.getElementById('caseDirSelect');
+  const fileSel = document.getElementById('caseFileSelect');
+  if (!dirSel || !fileSel || !_testCatalog) return;
+  const dirPath = dirSel.value;
+  const items = (_testCatalog.cases_by_dir && _testCatalog.cases_by_dir[dirPath])
+    || (_testCatalog.cases || []).filter(c => {
+      const prefix = dirPath.endsWith('/') ? dirPath : `${dirPath}/`;
+      return c.path === dirPath || c.path.startsWith(prefix);
+    });
+  let html = '<option value="">— 选择用例 —</option>';
+  items.forEach(c => {
+    html += `<option value="${c.path}" data-name="${c.name}" data-type="${c.type}">${c.name}</option>`;
+  });
+  fileSel.innerHTML = html;
+}
+
+function scheduleDraftCaseBackfill() {
+  const draft = _readExportFormDraft();
+  if (!draft.caseFile) return;
+  const fileSel = document.getElementById('caseFileSelect');
+  if (!fileSel || fileSel.value !== draft.caseFile) return;
+  const displayName = draft.savePath || draft.caseFile.split('/').pop() || draft.caseFile;
+  const run = () => loadCaseFromFile(draft.caseFile, displayName, {
+    silent: true,
+    skipConfirm: true,
+  });
+  if (typeof requestIdleCallback === 'function') {
+    requestIdleCallback(() => run(), { timeout: 1500 });
+  } else {
+    setTimeout(run, 80);
+  }
+}
+
+function onCaseDirChange() {
+  refreshCaseFileSelect();
+  document.getElementById('caseFileSelect').value = '';
+  _saveExportFormDraft();
+  showToast(`用例目录: ${document.getElementById('caseDirSelect').value}`, 'success');
+}
+
+async function onCaseFileSelect() {
+  const fileSel = document.getElementById('caseFileSelect');
+  const opt = fileSel.options[fileSel.selectedIndex];
+  if (!opt || !opt.value) {
+    _saveExportFormDraft();
+    return;
+  }
+  document.getElementById('savePath').value = opt.dataset.name || opt.value;
+  if (opt.dataset.type === 'yaml') {
+    const tab = document.querySelector('.code-tab[data-lang="yaml"]');
+    if (tab) setCodeTab('yaml', tab, { skipRefresh: true });
+  } else {
+    const tab = document.querySelector('.code-tab[data-lang="pycase"]');
+    if (tab) setCodeTab('pycase', tab, { skipRefresh: true });
+  }
+
+  const hasExisting = _allSteps.length > 0 || _isRecording;
+  if (hasExisting) {
+    const name = opt.dataset.name || opt.value;
+    const ok = confirm(`加载用例「${name}」将替换当前步骤并暂停录制，是否继续？`);
+    if (!ok) {
+      fileSel.value = '';
+      _saveExportFormDraft();
+      return;
+    }
+  }
+
+  await loadCaseFromFile(opt.value, opt.dataset.name || opt.value);
+  _saveExportFormDraft();
+}
+
+function _setCaseImportLoading(loading) {
+  const fileSel = document.getElementById('caseFileSelect');
+  if (fileSel) fileSel.disabled = !!loading;
+}
+
+async function loadCaseFromFile(path, displayName, opts = {}) {
+  if (_caseImporting) return;
+  _caseImporting = true;
+  _setCaseImportLoading(true);
+  const codeEl = document.getElementById('codePreview');
+  if (codeEl) codeEl.textContent = '正在回填用例步骤…';
+  try {
+    const res = await apiPost('/api/record/import', { path });
+    if (!res || res.success === false) {
+      const msg = res?.error || '加载用例失败';
+      if (!opts.silent) showToast(msg, 'error');
+      _invalidateCodeCache();
+      applyCodePreview();
+      return;
+    }
+    _allSteps = res.steps || [];
+    updateRecordingUI(false);
+    renderStepsList(_allSteps);
+    if (res.case_title) {
+      document.getElementById('caseTitle').value = res.case_title;
+    }
+    _codeCache.yaml = res.code_yaml || '';
+    _codeCache.pycase = res.code_pycase || '';
+    applyCodePreview();
+    if (!opts.silent) {
+      const warnCount = (res.warnings || []).length;
+      const label = displayName || path;
+      const suffix = warnCount > 0 ? `（${warnCount} 条步骤已跳过）` : '';
+      showToast(`已回填 ${res.step_count || _allSteps.length} 步：${label}${suffix}`, 'success');
+    }
+  } finally {
+    _caseImporting = false;
+    _setCaseImportLoading(false);
+  }
+}
+
+async function runCaseDir() {
+  const dir = document.getElementById('caseDirSelect').value;
+  if (!dir) {
+    showToast('请选择用例目录', 'error');
+    return;
+  }
+  await ensureCanRunTest(() => _launchTestRun(
+    { path: dir, skip_save: true, run_dir: true },
+    `目录 ${dir}`,
+  ));
+}
+
+function showRecordingRunModal(onStopAndRun) {
+  const overlay = document.createElement('div');
+  overlay.className = 'edit-overlay';
+  overlay.onclick = e => { if (e.target === overlay) overlay.remove(); };
+  overlay.innerHTML = `<div class="edit-panel" style="max-width:420px">
+    <div class="edit-panel-header">
+      <h3>请先暂停录制</h3>
+      <button class="close-btn" onclick="this.closest('.edit-overlay').remove()">&times;</button>
+    </div>
+    <div class="edit-panel-body" style="gap:12px">
+      <p style="font-size:13px;line-height:1.6;color:var(--text)">
+        当前处于 <strong style="color:var(--danger)">录制中（REC）</strong>。
+        运行用例会保存文件、停止设备连接并执行测试，录制状态下无法直接运行。
+      </p>
+      <p style="font-size:12px;color:var(--text2)">
+        请先点击顶部 <strong>Stop</strong> 暂停录制，或选择下方「暂停并运行」。
+      </p>
+    </div>
+    <div class="edit-panel-footer">
+      <button class="btn" onclick="this.closest('.edit-overlay').remove();showToast('请先暂停录制后再运行用例','error')">稍后</button>
+      <button class="btn primary" id="_runAfterStopBtn">暂停并运行</button>
+    </div>
+  </div>`;
+  document.body.appendChild(overlay);
+  overlay.querySelector('#_runAfterStopBtn').onclick = async () => {
+    overlay.remove();
+    await stopRecording();
+    showToast('已暂停录制', 'success');
+    if (onStopAndRun) await onStopAndRun();
+  };
+}
+
+async function ensureCanRunTest(runFn) {
+  if (!_isRecording) return await runFn();
+  showRecordingRunModal(runFn);
+}
+
+function _testLogFilterNote(res) {
+  if (!res || !res.log_filtered) return '';
+  const shown = res.log_lines_shown ?? '?';
+  const raw = res.log_lines_raw ?? '?';
+  return `[日志] 已折叠重复/噪声行，显示 ${shown}/${raw} 行\n\n`;
+}
+
+function _renderTestLog(logEl, header, tail, res, extra) {
+  const body = _testLogFilterNote(res) + (tail || '') + (extra || '');
+  logEl.textContent = header + body;
+  logEl.scrollTop = logEl.scrollHeight;
+}
+
+function _beginTestRunUI(res) {
+  _testRunFinished = false;
+  setTestRunning(true);
+  updateReportLink(null);
+  showTestOutputPanel();
+  document.getElementById('runTestBtn').style.display = 'none';
+  document.getElementById('runExistingBtn').style.display = 'none';
+  document.getElementById('stopTestBtn').style.display = '';
+  document.getElementById('testStatus').textContent = '⏳ 启动中…';
+  document.getElementById('testStatus').className = 'test-status-running';
+  document.getElementById('testStatus').style.color = '#f39c12';
+  const prog = document.getElementById('testProgress');
+  if (prog) prog.textContent = '正在启动测试环境，设备画面将暂时不可用…';
+  const logEl = document.getElementById('testLog');
+  const header = `PID ${res.pid} · ${res.path}\n日志: ${res.log || ''}\n(重复日志将自动折叠)\n\n`;
+  logEl.dataset.header = header;
+  logEl.textContent = header;
+}
+
+async function restoreRecorderAfterTest() {
+  setConnBadge('pending', '正在恢复设备连接…');
+  _showScreenPlaceholder('测试已完成，正在恢复设备连接…');
+  const ready = await waitForReady(120000);
+  if (ready) {
+    startPollScreen();
+    setConnBadge('ok', '已连接');
+    showToast('设备连接已恢复，可继续录制', 'success');
+  } else {
+    setConnBadge('error', '连接恢复中');
+    showToast('设备连接恢复较慢，画面将自动重试', 'error');
+    startPollScreen();
+  }
+}
+
+async function _launchTestRun(body, label) {
+  const runBtn = document.getElementById('runTestBtn');
+  const runFileBtn = document.getElementById('runExistingBtn');
+  runBtn.disabled = true;
+  runFileBtn.disabled = true;
+  try {
+    const res = await apiPost('/api/export/run', body, { silent: true });
+    if (res.error) {
+      if (res.code === 'recording_active' || res.is_recording) {
+        showRecordingRunModal(() => _launchTestRun(body, label));
+        return;
+      }
+      showToast(res.error, 'error');
+      return;
+    }
+    showToast(`${label}已启动 (PID ${res.pid})`, 'success');
+    _beginTestRunUI(res);
+    if (_testPollTimer) clearInterval(_testPollTimer);
+    _testPollTimer = setInterval(pollTestStatus, 1500);
+    pollTestStatus();
+  } finally {
+    runBtn.disabled = false;
+    runFileBtn.disabled = false;
+  }
+}
+
+async function runTest() {
+  const path = _buildSavePath(document.getElementById('savePath').value, codeLang);
+  if (!path) {
+    showToast('请输入用例文件名后再运行', 'error');
+    return;
+  }
+  await ensureCanRunTest(() => _launchTestRun(
+    _exportPayload(codeLang, path),
+    '用例',
+  ));
+}
+
+async function pollTestStatus() {
+  const res = await apiGet('/api/test/status', { silent: true });
+  if (!res) return;
+  const logEl = document.getElementById('testLog');
+  const header = logEl.dataset.header || '';
+  const tail = res.tail || '';
+  _renderTestLog(logEl, header, tail, res);
+  if (res.has_report) updateReportLink(res);
+
+  if (res.running) {
+    _testRunFinished = false;
+    updateTestProgressUI(res);
+    return;
+  }
+
+  if (!_testRunFinished) {
+    _testRunFinished = true;
+    setTestRunning(false);
+    document.getElementById('runTestBtn').style.display = '';
+    document.getElementById('runExistingBtn').style.display = '';
+    document.getElementById('stopTestBtn').style.display = 'none';
+
+    const statusEl = document.getElementById('testStatus');
+    const progressEl = document.getElementById('testProgress');
+    if (progressEl) progressEl.textContent = '';
+
+    let logExtra = '';
+    if (res.exit_code === 0) {
+      statusEl.textContent = `✅ 通过 (${_formatElapsed(res.elapsed_sec)})`;
+      statusEl.className = '';
+      statusEl.style.color = '#2ecc71';
+      showToast('用例运行通过', 'success');
+      if (res.report_dir) logExtra += `\n\n📊 报告目录: ${res.report_dir}`;
+    } else if (res.exit_code != null) {
+      const hint = res.failure_hint || res.failure_summary || `退出码 ${res.exit_code}`;
+      const reasonLabel = {
+        serve_crash: '服务启动失败',
+        timeout: '执行超时',
+        assertion: '断言失败',
+        connection: '设备连接中断',
+        file_not_found: '文件不存在',
+        import_error: '代码加载错误',
+        test_failed: '用例未通过',
+        unknown: '未知错误',
+      }[res.failure_reason] || '执行失败';
+      statusEl.textContent = `❌ ${reasonLabel} (exit ${res.exit_code})`;
+      statusEl.className = 'test-status-fail';
+      statusEl.style.color = '#e74c3c';
+      logExtra = _buildFailureLogExtra(res);
+      showToast(hint, 'error');
+    } else if (res.message) {
+      statusEl.textContent = '— 未运行';
+      statusEl.style.color = '#aaa';
+    }
+    if (logExtra) {
+      _renderTestLog(logEl, header, tail, res, logExtra);
+    }
+    updateReportLink(res);
+    if (res.has_report && res.report_url) {
+      showToast('测试报告已生成，点击「打开 HTML 报告」查看', 'success');
+    }
+  }
+
+  if (res.serve_restarting) {
+    document.getElementById('testStatus').textContent = '🔄 正在恢复设备连接…';
+    document.getElementById('testStatus').style.color = '#f39c12';
+    setConnBadge('pending', '正在恢复设备连接…');
+    const progressEl = document.getElementById('testProgress');
+    if (progressEl) progressEl.textContent = '用例已结束，正在重新连接 iPhone 画面…';
+    return;
+  }
+
+  if (_testPollTimer && (res.serve_ready || (!res.serve_needs_restart && _testRunFinished))) {
+    clearInterval(_testPollTimer);
+    _testPollTimer = null;
+  }
+
+  if (res.serve_ready) {
+    await restoreRecorderAfterTest();
+  } else if (res.serve_needs_restart && _testRunFinished) {
+    setConnBadge('pending', '等待恢复设备连接…');
+  }
+}
+
+async function runExisting() {
+  const path = _buildSavePath(document.getElementById('savePath').value, codeLang);
+  if (!path) {
+    showToast('请输入要运行的用例文件名', 'error');
+    return;
+  }
+  await ensureCanRunTest(() => _launchTestRun(
+    { path, skip_save: true },
+    '用例',
+  ));
+}
+
+async function stopTest() {
+  await apiPost('/api/test/stop', {});
+  setTestRunning(false);
+  showToast('已停止用例运行', 'success');
+  if (_testPollTimer) {
+    clearInterval(_testPollTimer);
+    _testPollTimer = null;
+  }
+  document.getElementById('runTestBtn').style.display = '';
+  document.getElementById('runExistingBtn').style.display = '';
+  document.getElementById('stopTestBtn').style.display = 'none';
+  document.getElementById('testStatus').textContent = '已手动停止';
+  document.getElementById('testStatus').style.color = '#f39c12';
+}
+
+// ── HTTP helpers ─────────────────────────────────────
+async function apiGet(path, opts = {}) {
+  const silent = !!opts.silent;
+  try {
+    const r = await fetch(API + path);
+    if (!r.ok) {
+      if (r.status === 503 && silent) {
+        return r.json().catch(() => ({}));
+      }
+      const text = await r.text().catch(() => r.statusText);
+      if (!silent) showToast(`GET ${path}: ${r.status} ${text.slice(0, 80)}`, 'error');
+      return {};
+    }
+    return r.json();
+  } catch (err) {
+    if (!silent) showToast(`GET ${path}: ${err.message}`, 'error');
+    return {};
+  }
+}
+
+async function apiPost(path, data, opts = {}) {
+  const silent = !!opts.silent;
+  const method = opts.method || 'POST';
+  try {
+    const r = await fetch(API + path, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+      signal: opts.signal,
+    });
+    if (!r.ok) {
+      const text = await r.text().catch(() => r.statusText);
+      let payload = {};
+      try { payload = JSON.parse(text); } catch (_) {}
+      const msg = payload.error || text.slice(0, 120);
+      if (!silent) showToast(`${method} ${path}: ${r.status} ${msg}`, 'error');
+      return {
+        success: false,
+        error: msg,
+        code: payload.code,
+        is_recording: payload.is_recording,
+      };
+    }
+    return r.json();
+  } catch (err) {
+    if (!silent) showToast(`${method} ${path}: ${err.message}`, 'error');
+    return { success: false, error: err.message };
+  }
+}
+
+// ── Page Assert (手动触发) ────────────────────────────
+async function openPageAssert() {
+  try {
+    const res = await apiGet('/api/page_ids');
+    const pageIds = res.page_ids || [];
+    if (pageIds.length === 0) {
+      showToast('当前页面未检测到 ID', 'error');
+      return;
+    }
+    showAssertSuggestions([], pageIds);
+  } catch (err) {
+    showToast('获取页面 ID 失败: ' + err.message, 'error');
+  }
+}
+
+// ── Assert suggestions panel ─────────────────────────
+function showAssertSuggestions(suggestions, pageIds) {
+  const existing = document.querySelector('.assert-overlay');
+  if (existing) existing.remove();
+
+  const suggestionsHtml = suggestions.map((s, i) => `
+    <label class="assert-item">
+      <input type="checkbox" data-idx="${i}" data-source="new" ${i < 2 ? 'checked' : ''}>
+      <span class="assert-type ${s.type}">${s.type}</span>
+      <span class="assert-value">${s.value}</span>
+      <span class="assert-elem-type">${s.element_type.replace('XCUIElementType','')}</span>
+    </label>
+  `).join('');
+
+  let firstPageChecked = false;
+  const pageIdsHtml = (pageIds || []).map((p, i) => {
+    const shouldCheck = p.is_page_id && !firstPageChecked;
+    if (shouldCheck) firstPageChecked = true;
+    return `
+    <label class="assert-item">
+      <input type="checkbox" data-idx="${i}" data-source="page" ${shouldCheck ? 'checked' : ''}>
+      <span class="assert-type id">id</span>
+      <span class="assert-value">${p.id}${p.is_page_id ? ' <span style="font-size:10px;color:var(--warn)">★ page</span>' : ''}</span>
+      <span class="assert-elem-type">${p.element_type.replace('XCUIElementType','')}</span>
+    </label>`;
+  }).join('');
+
+  const overlay = document.createElement('div');
+  overlay.className = 'assert-overlay';
+  overlay.innerHTML = `
+    <div class="assert-panel">
+      <div class="assert-panel-header">
+        <h3>检测到页面变化 — 插入断言？</h3>
+        <button class="close-btn" onclick="dismissAssert()">&times;</button>
+      </div>
+      <div class="assert-panel-hint">勾选要断言的元素，确认后自动插入 assertVisible 步骤</div>
+      <div style="padding:6px 16px;">
+        <input type="text" id="assertSearchInput" placeholder="搜索 ID / 文字..." 
+          style="width:100%;padding:6px 10px;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-size:12px;"
+          oninput="filterAssertItems(this.value)">
+      </div>
+      <div class="assert-panel-body">
+        <div class="assert-section-label" style="padding:4px 16px;font-size:11px;color:var(--warn);font-weight:600;text-transform:uppercase;letter-spacing:.5px">新出现的元素</div>
+        ${suggestionsHtml || '<div style="padding:4px 16px;font-size:12px;color:var(--text2)">无</div>'}
+        ${pageIdsHtml ? `
+          <div class="assert-section-label" style="padding:8px 16px 4px;font-size:11px;color:var(--text2);font-weight:600;text-transform:uppercase;letter-spacing:.5px;border-top:1px solid var(--border);margin-top:6px">当前页面所有 ID</div>
+          ${pageIdsHtml}
+        ` : ''}
+      </div>
+      <div class="assert-panel-footer">
+        <button class="btn" onclick="dismissAssert()">跳过</button>
+        <button class="btn" style="background:#854d0e;border-color:#854d0e;color:#fde047" onclick="confirmAssert('wait')">插入 Wait</button>
+        <button class="btn primary" onclick="confirmAssert('assert')">插入 Assert</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+  window._assertSuggestions = suggestions;
+  window._assertPageIds = pageIds || [];
+
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) dismissAssert();
+  });
+}
+
+function filterAssertItems(query) {
+  const q = query.toLowerCase().trim();
+  const items = document.querySelectorAll('.assert-panel-body .assert-item');
+  items.forEach(item => {
+    const value = item.querySelector('.assert-value')?.textContent?.toLowerCase() || '';
+    item.style.display = (!q || value.includes(q)) ? 'flex' : 'none';
+  });
+}
+
+function dismissAssert() {
+  const overlay = document.querySelector('.assert-overlay');
+  if (overlay) overlay.remove();
+  window._assertSuggestions = null;
+}
+
+async function confirmAssert(actionType = 'assert') {
+  const checkboxes = document.querySelectorAll('.assert-panel-body input[type=checkbox]');
+  const suggestions = window._assertSuggestions || [];
+  const pageIds = window._assertPageIds || [];
+  let inserted = 0;
+
+  for (const cb of checkboxes) {
+    if (!cb.checked) continue;
+    const idx = parseInt(cb.dataset.idx);
+    const source = cb.dataset.source;
+    let locator = {};
+
+    if (source === 'new') {
+      const s = suggestions[idx];
+      if (!s) continue;
+      locator[s.type] = s.value;
+    } else if (source === 'page') {
+      const p = pageIds[idx];
+      if (!p) continue;
+      locator.id = p.id;
+    }
+
+    if (actionType === 'wait') {
+      await apiPost('/api/action/wait', { locator, timeout: 5000 });
+    } else {
+      await apiPost('/api/action/assert_visible', { locator });
+    }
+    inserted++;
+  }
+
+  dismissAssert();
+  refreshSteps();
+  if (inserted > 0) {
+    const label = actionType === 'wait' ? 'Wait' : 'Assert';
+    showToast(`已插入 ${inserted} 条 ${label}`, 'success');
+  }
+}
+
+function showToast(msg, type = 'success') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+const EXPORT_FORM_STORAGE_KEY = 'recorder.exportForm';
+
+function _readExportFormDraft() {
+  try {
+    const raw = localStorage.getItem(EXPORT_FORM_STORAGE_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+function _restoreExportFormFields(draft) {
+  draft = draft || _readExportFormDraft();
+  const titleEl = document.getElementById('caseTitle');
+  const pathEl = document.getElementById('savePath');
+  if (titleEl && draft.caseTitle != null) titleEl.value = draft.caseTitle;
+  if (pathEl && draft.savePath != null) pathEl.value = draft.savePath;
+}
+
+function _saveExportFormDraft() {
+  const titleEl = document.getElementById('caseTitle');
+  const pathEl = document.getElementById('savePath');
+  const dirEl = document.getElementById('caseDirSelect');
+  const fileEl = document.getElementById('caseFileSelect');
+  const draft = {
+    caseTitle: titleEl ? titleEl.value : '',
+    savePath: pathEl ? pathEl.value : '',
+    caseDir: dirEl ? dirEl.value : '',
+    caseFile: fileEl ? fileEl.value : '',
+    codeLang: codeLang || 'yaml',
+  };
+  try {
+    localStorage.setItem(EXPORT_FORM_STORAGE_KEY, JSON.stringify(draft));
+  } catch (e) {
+    console.warn('export form draft save failed', e);
+  }
+}
+
+function _bindExportFormPersistence(inputEl, onInput) {
+  if (!inputEl) return;
+  let timer = null;
+  const persist = () => _saveExportFormDraft();
+  inputEl.addEventListener('input', () => {
+    if (onInput) onInput();
+    clearTimeout(timer);
+    timer = setTimeout(persist, 200);
+  });
+  inputEl.addEventListener('blur', persist);
+}
+
+function initExportFormPersistence() {
+  _restoreExportFormFields();
+  _bindExportFormPersistence(document.getElementById('caseTitle'), () => {
+    clearTimeout(initExportFormPersistence._codeTimer);
+    initExportFormPersistence._codeTimer = setTimeout(() => {
+      _invalidateCodeCache();
+      refreshCode();
+    }, 300);
+  });
+  _bindExportFormPersistence(document.getElementById('savePath'));
+  window.addEventListener('beforeunload', () => _saveExportFormDraft());
+}
+
+// Initial load — bootstrap + wait for device session, then start screen poll
+initExportFormPersistence();
+initPage();
+</script>
+</body>
+</html>

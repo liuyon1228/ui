@@ -1,0 +1,45 @@
+appId: live.soulchill.ios
+tags:
+  - smoke
+---
+# @file: test_profile_voice_card_create_done.yaml
+# @description: 个人主页声音名片录制与创建测试用例
+# @framework: maestro-runner YAML Flow
+# @platform: 双平台通用（平台专用: tags 加 ios_only 或 android_only）
+# @recorded_by: liuyong
+# @editor: liuyong
+# @last_modified: 2026-07-13
+# @version: 1.0
+# @copyright: Copyright (c) 2026
+#
+# 用例名称: 个人主页-声音名片-声音名片点击录制进入录制页
+# 前置条件: 用户已登录应用
+# 预期结果: 可进入录制页并完成创建，声音名片可播放
+- tapOn:
+    id: "tab_profile"
+- tapOn:
+    point: "67%,17%"
+- tapOn:
+    id: "Voice card"
+- tapOn:
+    id: "Record now"
+- tapOn:
+    id: "voice record bg start"
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: "voice record bg start ing"
+- tapOn:
+    id: "Created"
+- assertVisible:
+    id: "Click to play"
+- tapOn:
+    id: "login back arrow"
+- tapOn:
+    point: "83%,43%"
+- tapOn:
+    id: "voice nav edit"
+- tapOn:
+    point: "18%,86%"
+- tapOn:
+    id: "login back arrow"

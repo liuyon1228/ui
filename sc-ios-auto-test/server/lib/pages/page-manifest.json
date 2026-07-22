@@ -1,0 +1,104 @@
+{
+  "globalPopupRules": [
+    { "key": "allow", "names": ["允许"], "texts": ["允许"] },
+    { "key": "deny", "names": ["不允许"], "texts": ["不允许"] },
+    { "key": "got_it", "names": ["知道了"], "texts": ["知道了"] },
+    { "key": "confirm", "names": ["确定"], "texts": ["确定"] },
+    { "key": "close", "names": ["关闭"], "texts": ["关闭"] }
+  ],
+  "pages": [
+    {
+      "name": "webview_overlay",
+      "priority": 10,
+      "match": {
+        "kind": "webviewOverlay"
+      },
+      "popupRules": [
+        { "key": "h5_popup_close", "names": ["h5_popup_close_btn"], "texts": [] },
+        { "key": "game_close", "names": ["Planet gameCloseBtn"], "texts": [] }
+      ]
+    },
+    {
+      "name": "login_page",
+      "priority": 20,
+      "match": {
+        "kind": "existsByName",
+        "names": ["login_page"]
+      },
+      "state": [
+        {
+          "key": "hasAppleLogin",
+          "kind": "visibleByName",
+          "names": ["login_apple_button"]
+        },
+        {
+          "key": "hasPhoneLogin",
+          "kind": "visibleByName",
+          "names": ["login_phone_button"]
+        }
+      ]
+    },
+    {
+      "name": "soul_test",
+      "priority": 30,
+      "match": {
+        "kind": "existsByName",
+        "names": ["soul_test_page"]
+      },
+      "state": [
+        {
+          "key": "hasChoice",
+          "kind": "visibleByName",
+          "names": ["soul_test_choice_0"]
+        },
+        {
+          "key": "hasGoHome",
+          "kind": "visibleByName",
+          "names": ["soul_test_go_home"]
+        }
+      ]
+    },
+    {
+      "name": "register_info",
+      "priority": 40,
+      "match": {
+        "kind": "visibleByName",
+        "names": ["register_info_page"]
+      },
+      "popupRules": [
+        { "key": "skip", "names": ["跳过"], "texts": ["跳过"] }
+      ]
+    },
+    {
+      "name": "register_finish",
+      "priority": 50,
+      "match": {
+        "kind": "visibleByName",
+        "names": ["register_finish_page"]
+      },
+      "popupRules": [
+        { "key": "skip", "names": ["跳过"], "texts": ["跳过"] }
+      ]
+    },
+    {
+      "name": "home",
+      "priority": 60,
+      "match": {
+        "kind": "anyByName",
+        "names": ["home_page", "星球"]
+      },
+      "state": [
+        {
+          "key": "hasPlanet",
+          "kind": "visibleByName",
+          "names": ["home_page", "星球"]
+        }
+      ],
+      "popupRules": [
+        { "key": "novice_task", "names": ["planet novice task close icon"], "texts": [] },
+        { "key": "popup_close", "names": ["popup_close_btn"], "texts": [] },
+        { "key": "game_close", "names": ["Planet gameCloseBtn"], "texts": [] }
+      ]
+    }
+  ]
+}

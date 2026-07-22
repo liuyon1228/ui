@@ -1,0 +1,48 @@
+appId: live.soulchill.ios
+tags:
+  - smoke
+---
+# @file: test_profile_medal_empty_navigate.yaml
+# @description: 个人主页勋章空态与荣誉列表导航测试用例
+# @framework: maestro-runner YAML Flow
+# @platform: 双平台通用（平台专用: tags 加 ios_only 或 android_only）
+# @recorded_by: liuyong
+# @editor: liuyong
+# @last_modified: 2026-07-14
+# @version: 1.2
+# @copyright: Copyright (c) 2026
+#
+# 用例名称: 个人主页-勋章-点击尚未获得区域；跳转到荣誉列表
+# 前置条件: 用户已登录应用
+# 预期结果: 可跳转荣誉列表页，返回流程正常
+#
+# 1. 进入个人资料 Tab → 详情
+- tapOn:
+    id: "tab_profile"
+- tapOn:
+    point: "69%,17%"
+# 2. 滑动至勋章空态；入口 StaticText 点击不稳定，优先点右侧坐标
+- swipe:
+    start: "69%,63%"
+    end: "72%,38%"
+    duration: 500
+- assertVisible:
+    id: "Not yet obtained"
+- tapOn:
+    point: "85%,66%"
+# 3. 验证荣誉页
+- assertVisible:
+    id: "Honor"
+# 4. 返回并清理浮层，再退出详情
+- tapOn:
+    id: "login back arrow"
+- tapOn:
+    point: "43%,74%"
+- tapOn:
+    id: "header xinyufen delebtn"
+- swipe:
+    start: "84%,76%"
+    end: "56%,75%"
+    duration: 500
+- tapOn:
+    id: "login back arrow"

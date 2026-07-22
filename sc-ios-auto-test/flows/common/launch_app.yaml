@@ -1,0 +1,7 @@
+appId: ${APP_ID}
+tags:
+  - util
+---
+# 通用启动流程 - 清除状态并启动 App
+- launchApp:
+    appId: ${APP_ID}

@@ -1,0 +1,70 @@
+appId: ${APP_ID}
+tags:
+  - util
+---
+# 注册引导 + 灵魂测试子流程
+# 处理新用户注册引导的所有阶段:
+#   1. RegisterInfoVC (性别/生日) → 跳过
+#   2. RegisterFinishVC (过渡动画) → 跳过
+#   3. SoulTestViewController (性格测试 4 题) → 选第一个选项
+#   4. FinishTestViewController (测试结果) → 进入首页
+
+- runFlow:
+    when:
+      visible:
+        id: "register_info_page"
+    commands:
+      - takeScreenshot: "reg_info"
+      - tapOn:
+          id: "register_info_skip"
+
+- runFlow:
+    when:
+      visible:
+        id: "register_finish_page"
+    commands:
+      - takeScreenshot: "reg_finish"
+      - tapOn:
+          id: "register_finish_skip"
+
+- runFlow:
+    when:
+      visible:
+        id: "soul_test_choice_0"
+    commands:
+      - takeScreenshot: "soul_test_q1"
+      - tapOn:
+          id: "soul_test_choice_0"
+          index: 0
+      - runScript:
+          file: sleep.js
+          env:
+            SLEEP_MS: "1000"
+      - tapOn:
+          id: "soul_test_choice_0"
+          index: 0
+      - runScript:
+          file: sleep.js
+          env:
+            SLEEP_MS: "1000"
+      - tapOn:
+          id: "soul_test_choice_0"
+          index: 0
+      - runScript:
+          file: sleep.js
+          env:
+            SLEEP_MS: "1000"
+      - tapOn:
+          id: "soul_test_choice_0"
+          index: 0
+      - takeScreenshot: "soul_test_done"
+
+- runFlow:
+    when:
+      visible:
+        id: "soul_test_go_home"
+    commands:
+      - takeScreenshot: "soul_test_go_home"
+      - tapOn:
+          id: "soul_test_go_home"
+      - runScript: sleep_5s.js

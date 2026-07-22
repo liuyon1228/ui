@@ -1,0 +1,53 @@
+appId: live.soulchill.ios
+tags:
+  - smoke
+---
+# @file: test_profile_background_upload_single.yaml
+# @description: 个人资料页背景图单次上传与保存测试用例
+# @framework: maestro-runner YAML Flow
+# @platform: 双平台通用（平台专用: tags 加 ios_only 或 android_only）
+# @recorded_by: liuyong
+# @editor: liuyong
+# @last_modified: 2026-07-13
+# @version: 1.0
+# @copyright: Copyright (c) 2026
+#
+# 用例名称: 个人资料页-背景 背景编辑页单次上传一张图片
+# 前置条件: 用户已登录应用
+# 预期结果: 背景图上传并保存成功，返回后资料页正常展示
+- tapOn:
+    id: "tab_profile"
+- tapOn:
+    point: "64%,12%"
+- tapOn:
+    point: "14%,22%"
+- extendedWaitUntil:
+    visible:
+      id: "Edit Background"
+    timeout: 10000
+- runFlow: ../common/dismiss_popup.yaml
+- extendedWaitUntil:
+    visible:
+      id: "profile edit background add"
+    timeout: 15000
+- tapOn:
+    id: "profile edit background add"
+- tapOn:
+    point: "29%,13%"
+- tapOn:
+    id: "OK"
+- assertVisible:
+    id: "Save"
+- tapOn:
+    id: "Save"
+- runFlow:
+    when:
+      visible:
+        id: "Save"
+    commands:
+      - tapOn:
+          id: "Save"
+- extendedWaitUntil:
+    visible:
+      id: "profile_avatar"
+    timeout: 15000

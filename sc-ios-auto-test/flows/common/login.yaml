@@ -1,0 +1,51 @@
+appId: ${APP_ID}
+tags:
+  - util
+---
+# 通用登录流程 - 可被其他测试引用
+# 使用 Accessibility Identifier 定位元素
+- runFlow: launch_app.yaml
+
+- extendedWaitUntil:
+    visible: "SoulChill"
+    timeout: 15000
+
+- tapOn:
+    id: "login_phone_button"
+
+- extendedWaitUntil:
+    visible:
+      id: "login_phone_page"
+    timeout: 10000
+- tapOn:
+    id: "login_phone_input"
+- inputText: ${TEST_PHONE}
+
+- tapOn:
+    id: "login_phone_next"
+
+# 处理 reCAPTCHA 弹窗 (如果出现)
+- runFlow:
+    when:
+      visible: "reCAPTCHA"
+    commands:
+      - tapOn: "reCAPTCHA"
+      - extendedWaitUntil:
+          notVisible: "reCAPTCHA"
+          timeout: 15000
+
+- extendedWaitUntil:
+    visible:
+      id: "password_page"
+    timeout: 15000
+- tapOn:
+    id: "password_input"
+- inputText: ${TEST_PASSWORD}
+
+- tapOn:
+    id: "password_submit"
+
+- extendedWaitUntil:
+    visible:
+      id: "home_page"
+    timeout: 30000

@@ -1,0 +1,11 @@
+appId: ${APP_ID}
+tags:
+  - util
+---
+# 进入消息 Tab（子流程，供 message 模块复用）
+- tapOn:
+    id: tab_message
+- extendedWaitUntil:
+    visible:
+      id: message_list
+    timeout: 10000

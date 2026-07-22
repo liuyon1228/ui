@@ -1,0 +1,43 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - message
+order: 41
+---
+# M41 电话拨打页展示
+# 原用例: 对方头像/头像框/昵称/通话文案/挂断按钮正常展示
+# 钉钉编号: M41 | test_message_call_outgoing_display
+#
+# 前置: 进入私聊详情 → 点击电话按钮发起呼叫
+# 需开发 ID: call_outgoing_page, call_peer_avatar, call_peer_nickname,
+#            call_status_text, call_hangup_btn
+
+- launchApp:
+    appId: ${APP_ID}
+
+- runFlow: ../common/goto_message_tab.yaml
+
+- tapOn:
+    point: "38%,20%"
+
+- extendedWaitUntil:
+    visible:
+      id: message_input_call
+    timeout: 10000
+
+- tapOn:
+    id: message_input_call
+
+- extendedWaitUntil:
+    visible:
+      id: call_outgoing_page
+    timeout: 15000
+
+- assertVisible:
+    id: call_peer_avatar
+- assertVisible:
+    id: call_peer_nickname
+- assertVisible:
+    id: call_status_text
+- assertVisible:
+    id: call_hangup_btn

@@ -1,0 +1,43 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - message
+order: 48
+---
+# M48 私聊送礼入口与礼物面板展示
+# 原用例: 底部送礼按钮；礼物面板与背包礼物展示正常
+# 钉钉编号: M48 | test_message_gift_panel_display
+#
+# 需开发 ID: message_input_gift, gift_panel, gift_tab_store,
+#            gift_tab_backpack, gift_item_0
+
+- launchApp:
+    appId: ${APP_ID}
+
+- runFlow: ../common/goto_message_tab.yaml
+
+- tapOn:
+    point: "38%,20%"
+
+- extendedWaitUntil:
+    visible:
+      id: message_detail_page
+    timeout: 10000
+
+- assertVisible:
+    id: message_input_gift
+
+- tapOn:
+    id: message_input_gift
+
+- extendedWaitUntil:
+    visible:
+      id: gift_panel
+    timeout: 10000
+
+- assertVisible:
+    id: gift_tab_store
+- assertVisible:
+    id: gift_tab_backpack
+- assertVisible:
+    id: gift_item_0

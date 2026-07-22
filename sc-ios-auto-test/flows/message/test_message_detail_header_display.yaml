@@ -1,0 +1,41 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - message
+order: 37
+---
+# M14 消息详情页顶部展示（录制 ID）
+# 原用例: 备注/更多按钮正常展示；设置面板可关闭；返回离开详情页
+# 钉钉文档编号: M14 | 用例名: test_message_detail_header_display
+
+- launchApp:
+    appId: ${APP_ID}
+
+- runFlow: ../common/goto_message_tab.yaml
+
+- tapOn:
+    point: "38%,20%"
+
+- assertVisible:
+    id: "chat title remark white"
+- assertVisible:
+    id: "chat nav setting white"
+
+- tapOn:
+    id: "chat title remark white"
+- tapOn:
+    id: "chat nav setting white"
+
+- waitForAnimationToEnd:
+    timeout: 2000
+
+- assertVisible:
+    id: "Cancel"
+- tapOn:
+    id: "Cancel"
+- assertVisible:
+    id: "chat nav setting white"
+- tapOn:
+    id: "setup return arrow icon"
+- assertVisible:
+    id: "Message"

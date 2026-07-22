@@ -1,0 +1,7 @@
+appId: com.live.soulchill
+tags:
+  - smoke
+---
+# Android 基础设施冒烟：确认设备连接 + App 可启动
+- launchApp:
+    appId: com.live.soulchill

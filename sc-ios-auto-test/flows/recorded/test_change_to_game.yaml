@@ -1,0 +1,38 @@
+appId: live.soulchill.ios
+tags:
+  - smoke
+---
+# Recorded by Case Recorder
+
+- tapOn:
+    id: "我"
+- tapOn:
+    point: "92%,18%"
+- tapOn:
+    point: "29%,60%"
+- tapOn:
+    id: "login back arrow"
+- tapOn:
+    id: "派对"
+- assertVisible:
+    id: "派对"
+- tapOn:
+    point: "92%,8%"
+- assertVisible:
+    id: "No.1"
+- tapOn:
+    id: "dynamic post tag close ic"
+- assertVisible:
+    id: "dynamic post tag close ic"
+- assertVisible:
+    id: "live_exit_at_once"
+- assertVisible:
+    id: "退出"
+- tapOn:
+    id: "live_exit_at_once"
+- assertVisible:
+    id: "My Rooms"
+- assertVisible:
+    id: "PK"
+- assertVisible:
+    id: "派对"

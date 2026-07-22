@@ -1,0 +1,32 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - dynamic
+---
+# ============================================================
+# 退出登录流程测试
+# 路径: 首页 → 我 → 设置(齿轮) → 登出 → 确定 → 登录页
+# 前置: 需要已登录状态
+# ============================================================
+
+- launchApp:
+    appId: ${APP_ID}
+
+- extendedWaitUntil:
+    visible:
+      id: "home_page"
+    timeout: 15000
+
+# ==== 退出登录 ====
+- takeScreenshot: "01_before_logout"
+- runFlow: ../common/logout.yaml
+- takeScreenshot: "02_after_logout"
+
+# ==== 验证回到登录页 ====
+- assertVisible:
+    id: "login_phone_button"
+- assertVisible:
+    id: "login_apple_button"
+- assertVisible:
+    id: "login_google_button"
+- takeScreenshot: "03_login_page"

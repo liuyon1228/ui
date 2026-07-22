@@ -1,0 +1,53 @@
+appId: live.soulchill.ios
+tags:
+  - smoke
+---
+# @file: test_profile_avatar_custom_upload.yaml
+# @description: 个人资料页更换系统头像并保存测试用例
+# @framework: maestro-runner YAML Flow
+# @platform: 双平台通用（平台专用: tags 加 ios_only 或 android_only）
+# @recorded_by: liuyong
+# @editor: liuyong
+# @last_modified: 2026-07-13
+# @version: 1.0
+# @copyright: Copyright (c) 2026
+#
+# 用例名称: 个人资料页-头像 -更换其他系统头像，点击保存按钮
+# 前置条件: 用户已登录应用
+# 预期结果: 系统头像更换成功并保存，资料页展示更新后的头像
+- tapOn:
+    id: "tab_profile"
+- tapOn:
+    point: "64%,13%"
+- tapOn:
+    point: "50%,16%"
+- assertVisible:
+    id: "Cancel"
+- tapOn:
+    point: "29%,73%"
+- tapOn:
+    point: "28%,12%"
+- tapOn:
+    id: "OK"
+- waitForAnimationToEnd:
+    timeout: 5000
+- tapOn:
+    id: "Save"
+- tapOn:
+    point: "49%,18%"
+- tapOn:
+    point: "32%,80%"
+- assertVisible:
+    id: "Set Avatar"
+- tapOn:
+    point: "39%,46%"
+- tapOn:
+    id: "Save"
+- tapOn:
+    point: "50%,17%"
+- tapOn:
+    point: "28%,87%"
+- tapOn:
+    id: "Done"
+- tapOn:
+    id: "login back arrow"

@@ -1,0 +1,1942 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SoulChill E2E 自动化测试体系</title>
+<style>
+:root {
+  --bg: #0f1117;
+  --bg-card: #1a1d27;
+  --bg-nav: #13151e;
+  --text: #e4e4e7;
+  --text-muted: #9ca3af;
+  --accent: #6366f1;
+  --accent-light: #818cf8;
+  --accent-bg: rgba(99,102,241,.12);
+  --green: #22c55e;
+  --green-bg: rgba(34,197,94,.12);
+  --orange: #f59e0b;
+  --orange-bg: rgba(245,158,11,.12);
+  --red: #ef4444;
+  --red-bg: rgba(239,68,68,.12);
+  --cyan: #06b6d4;
+  --cyan-bg: rgba(6,182,212,.12);
+  --border: #2a2d3a;
+  --code-bg: #1e2030;
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --mono: "SF Mono", "Fira Code", "JetBrains Mono", "Cascadia Code", Menlo, Consolas, monospace;
+  --nav-w: 220px;
+  --radius: 10px;
+}
+.light {
+  --bg: #f8f9fc;
+  --bg-card: #ffffff;
+  --bg-nav: #f0f1f5;
+  --text: #1f2937;
+  --text-muted: #6b7280;
+  --border: #e0e2ea;
+  --code-bg: #f1f3f8;
+  --accent-bg: rgba(99,102,241,.08);
+  --green-bg: rgba(34,197,94,.08);
+  --orange-bg: rgba(245,158,11,.08);
+  --red-bg: rgba(239,68,68,.08);
+  --cyan-bg: rgba(6,182,212,.08);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 40px; }
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.7;
+  transition: background .3s, color .3s;
+}
+
+/* NAV */
+nav {
+  position: fixed; left: 0; top: 0; bottom: 0;
+  width: var(--nav-w);
+  background: var(--bg-nav);
+  border-right: 1px solid var(--border);
+  padding: 24px 0;
+  z-index: 100;
+  display: flex; flex-direction: column;
+  transition: background .3s, border-color .3s;
+}
+nav .logo {
+  padding: 0 20px 20px;
+  font-size: 16px; font-weight: 800;
+  color: var(--accent-light);
+  letter-spacing: .5px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+  background: linear-gradient(135deg, var(--accent-light), var(--cyan));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+nav .logo span {
+  display: block; font-size: 11px; font-weight: 400; margin-top: 4px;
+  -webkit-text-fill-color: var(--text-muted);
+}
+nav a {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 20px;
+  color: var(--text-muted);
+  text-decoration: none;
+  font-size: 13.5px;
+  border-left: 3px solid transparent;
+  transition: all .2s;
+}
+nav a:hover { color: var(--text); background: var(--accent-bg); }
+nav a.active {
+  color: var(--accent-light);
+  border-left-color: var(--accent);
+  background: var(--accent-bg);
+  font-weight: 600;
+}
+nav a .icon { font-size: 16px; width: 20px; text-align: center; }
+nav .spacer { flex: 1; }
+nav .theme-toggle {
+  margin: 0 20px; padding: 8px 12px;
+  background: var(--accent-bg); border: 1px solid var(--border);
+  border-radius: 6px; color: var(--text-muted);
+  cursor: pointer; font-size: 12px; text-align: center;
+  transition: all .2s;
+}
+nav .theme-toggle:hover { color: var(--text); border-color: var(--accent); }
+
+/* MAIN */
+.main-wrap {
+  margin-left: var(--nav-w);
+  display: flex;
+  justify-content: center;
+}
+main {
+  max-width: 1100px;
+  width: 100%;
+  padding: 40px 60px 80px;
+}
+
+/* SECTIONS */
+section { margin-bottom: 80px; }
+section h2 {
+  font-size: 30px; font-weight: 800;
+  margin-bottom: 8px;
+  display: flex; align-items: center; gap: 12px;
+  letter-spacing: -0.3px;
+}
+section h2 .sec-icon { font-size: 30px; }
+section .subtitle {
+  color: var(--text-muted); font-size: 15px;
+  margin-bottom: 36px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 18px;
+}
+section h3 {
+  position: relative;
+  padding-left: 14px;
+}
+section h3::before {
+  content: '';
+  position: absolute; left: 0; top: 4px; bottom: 4px;
+  width: 3px; border-radius: 2px;
+  background: linear-gradient(180deg, var(--accent), var(--cyan));
+}
+
+/* HERO */
+.hero {
+  text-align: center;
+  padding: 80px 0 56px;
+}
+.hero h1 {
+  font-size: 44px; font-weight: 900;
+  background: linear-gradient(135deg, var(--accent-light) 0%, var(--cyan) 50%, #a78bfa 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 20px;
+  letter-spacing: -0.5px;
+}
+.hero .tagline {
+  font-size: 17px; color: var(--text-muted);
+  max-width: 560px; margin: 0 auto 36px;
+  line-height: 1.8;
+}
+.hero-badges {
+  display: flex; justify-content: center; gap: 14px; flex-wrap: wrap;
+}
+.badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 18px;
+  border-radius: 24px;
+  font-size: 13px; font-weight: 600;
+  transition: transform .2s, box-shadow .2s;
+}
+.badge:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,.2); }
+.badge.purple { background: var(--accent-bg); color: var(--accent-light); }
+.badge.green { background: var(--green-bg); color: var(--green); }
+.badge.orange { background: var(--orange-bg); color: var(--orange); }
+.badge.cyan { background: var(--cyan-bg); color: var(--cyan); }
+
+/* CARDS */
+.card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin: 24px 0; }
+.card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+  transition: all .3s cubic-bezier(.4,0,.2,1);
+  position: relative;
+  overflow: hidden;
+}
+.card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0;
+  height: 3px; background: linear-gradient(90deg, var(--accent), var(--cyan));
+  opacity: 0; transition: opacity .3s;
+}
+.card:hover {
+  border-color: var(--accent);
+  transform: translateY(-3px);
+  box-shadow: 0 12px 32px rgba(0,0,0,.2);
+}
+.card:hover::before { opacity: 1; }
+.card .card-icon { font-size: 32px; margin-bottom: 12px; }
+.card h4 { font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+.card p { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+
+/* STAT ROW */
+.stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 20px; margin: 28px 0; }
+.stat {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 24px; text-align: center;
+  transition: all .3s;
+}
+.stat:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,.15); }
+.stat .num {
+  font-size: 40px; font-weight: 900;
+  background: linear-gradient(135deg, var(--accent-light), var(--cyan));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.stat .label { font-size: 13px; color: var(--text-muted); margin-top: 6px; }
+
+/* TABLE */
+table {
+  width: 100%; border-collapse: collapse; margin: 24px 0;
+  font-size: 13.5px;
+}
+th, td {
+  padding: 12px 16px; text-align: left;
+  border-bottom: 1px solid var(--border);
+}
+th {
+  font-weight: 700; color: var(--text-muted); font-size: 11px;
+  text-transform: uppercase; letter-spacing: .8px;
+  background: var(--bg-card);
+  position: sticky; top: 0;
+}
+tr { transition: background .15s; }
+tr:hover td { background: var(--accent-bg); }
+
+/* CODE */
+pre {
+  background: var(--code-bg); border: 1px solid var(--border);
+  border-radius: 10px; padding: 18px 22px;
+  overflow-x: auto; font-size: 13px; line-height: 1.65;
+  font-family: var(--mono);
+  margin: 18px 0;
+  position: relative;
+}
+pre::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 2px; border-radius: 10px 10px 0 0;
+  background: linear-gradient(90deg, var(--accent) 0%, var(--cyan) 50%, transparent 100%);
+  opacity: .4;
+}
+code { font-family: var(--mono); font-size: .9em; }
+.inline-code {
+  background: var(--code-bg); padding: 2px 8px;
+  border-radius: 5px; font-size: .88em;
+  border: 1px solid var(--border);
+}
+
+/* FLOW DIAGRAM (CSS) */
+.flow-diagram {
+  display: flex; align-items: center; justify-content: center;
+  gap: 0; margin: 32px 0; flex-wrap: wrap;
+  padding: 24px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.flow-box {
+  padding: 14px 20px;
+  border-radius: 8px;
+  font-size: 13px; font-weight: 600;
+  text-align: center;
+  min-width: 120px;
+  border: 2px solid;
+}
+.flow-arrow {
+  font-size: 20px; color: var(--text-muted); padding: 0 4px;
+  flex-shrink: 0;
+}
+.flow-box.pytest { background: var(--accent-bg); border-color: var(--accent); color: var(--accent-light); }
+.flow-box.maestro { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+.flow-box.wda { background: var(--orange-bg); border-color: var(--orange); color: var(--orange); }
+.flow-box.app { background: var(--cyan-bg); border-color: var(--cyan); color: var(--cyan); }
+.flow-box.recorder { background: var(--red-bg); border-color: var(--red); color: var(--red); }
+.flow-box.ocr { background: var(--orange-bg); border-color: var(--orange); color: var(--orange); }
+
+/* ARCHITECTURE SVG */
+.arch-container {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 32px; margin: 24px 0;
+  overflow-x: auto;
+}
+
+/* TIMELINE */
+.timeline { position: relative; padding-left: 32px; margin: 28px 0; }
+.timeline::before {
+  content: ''; position: absolute; left: 9px; top: 4px; bottom: 4px;
+  width: 2px; background: linear-gradient(180deg, var(--accent), var(--cyan), var(--border));
+}
+.tl-item { position: relative; margin-bottom: 24px; }
+.tl-item::before {
+  content: ''; position: absolute; left: -27px; top: 6px;
+  width: 14px; height: 14px; border-radius: 50%;
+  background: var(--accent); border: 3px solid var(--bg);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+.tl-item .tl-date { font-size: 12px; color: var(--accent-light); font-weight: 700; }
+.tl-item .tl-title { font-size: 15px; font-weight: 700; margin-top: 4px; }
+.tl-item .tl-desc { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+
+/* COLLABS */
+.collab-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin: 24px 0; }
+.collab-card {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 24px;
+  transition: all .25s;
+}
+.collab-card:hover { border-color: var(--accent); }
+.collab-card .role-tag {
+  display: inline-block; padding: 3px 10px;
+  border-radius: 12px; font-size: 12px; font-weight: 700;
+  margin-bottom: 12px;
+}
+.collab-card h4 { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+.collab-card ul { padding-left: 18px; }
+.collab-card li { font-size: 13px; color: var(--text-muted); margin-bottom: 6px; }
+.collab-card li strong { color: var(--text); }
+.role-ios .role-tag { background: var(--cyan-bg); color: var(--cyan); }
+.role-android .role-tag { background: var(--green-bg); color: var(--green); }
+.role-web .role-tag { background: var(--orange-bg); color: var(--orange); }
+.role-qa .role-tag { background: var(--accent-bg); color: var(--accent-light); }
+
+/* INFO BOX */
+.info-box {
+  display: flex; align-items: flex-start; gap: 14px;
+  padding: 18px 22px;
+  background: var(--accent-bg);
+  border-left: 4px solid var(--accent);
+  border-radius: 0 10px 10px 0;
+  margin: 20px 0;
+  font-size: 14px;
+  line-height: 1.7;
+  transition: all .2s;
+}
+.info-box:hover { transform: translateX(4px); }
+.info-box.warn { background: var(--orange-bg); border-left-color: var(--orange); }
+.info-box .ib-icon { font-size: 20px; flex-shrink: 0; margin-top: 1px; }
+
+/* STEPS */
+.steps { counter-reset: step; margin: 24px 0; }
+.step {
+  counter-increment: step;
+  display: flex; gap: 16px; margin-bottom: 20px;
+  align-items: flex-start;
+}
+.step::before {
+  content: counter(step);
+  min-width: 32px; height: 32px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--accent); color: #fff;
+  border-radius: 50%; font-size: 14px; font-weight: 700;
+  flex-shrink: 0;
+}
+.step-content h5 { font-size: 14px; font-weight: 700; margin-bottom: 2px; }
+.step-content p { font-size: 13px; color: var(--text-muted); }
+
+/* CMD TABLE */
+.cmd-table { margin: 20px 0; }
+.cmd-row {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 12px; padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+.cmd-row .cmd { font-family: var(--mono); color: var(--accent-light); }
+.cmd-row .desc { color: var(--text-muted); }
+
+/* PILL LIST */
+.pill-list { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; }
+.pill {
+  padding: 5px 14px; border-radius: 18px;
+  font-size: 12px; font-weight: 600;
+  background: var(--accent-bg); color: var(--accent-light);
+  border: 1px solid rgba(99,102,241,.2);
+  transition: all .2s;
+}
+.pill:hover { transform: translateY(-1px); box-shadow: 0 2px 8px rgba(99,102,241,.2); }
+
+/* COMPARISON TABLE */
+.compare-table { width: 100%; border-collapse: collapse; margin: 24px 0; font-size: 13px; }
+.compare-table th, .compare-table td { padding: 12px 14px; text-align: center; border-bottom: 1px solid var(--border); }
+.compare-table th { font-weight: 700; font-size: 14px; text-transform: none; letter-spacing: 0; }
+.compare-table th:first-child, .compare-table td:first-child { text-align: left; font-weight: 600; }
+.compare-table tr:hover td { background: var(--accent-bg); }
+.compare-table .highlight-col { background: var(--accent-bg); }
+.compare-table .check { color: var(--green); font-weight: 700; }
+.compare-table .cross { color: var(--red); }
+.compare-table .partial { color: var(--orange); }
+.compare-header {
+  display: flex; align-items: center; gap: 8px;
+  justify-content: center; flex-direction: column;
+}
+.compare-header .tool-icon { font-size: 24px; }
+.compare-header .ours { color: var(--accent-light); }
+.radar-container {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 24px;
+  margin: 24px 0; display: flex; justify-content: center;
+}
+
+/* SVG ARCH */
+.svg-arch {
+  background: var(--bg-card); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px; margin: 24px 0;
+  overflow-x: auto; display: flex; justify-content: center;
+}
+.svg-arch svg text { font-family: var(--font); }
+.svg-arch svg .layer-label { font-size: 11px; font-weight: 700; fill: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+.svg-arch svg .box-text { font-size: 12px; font-weight: 600; }
+.svg-arch svg .box-sub { font-size: 10px; }
+.svg-arch svg .arrow-line { stroke: var(--text-muted); stroke-width: 1.5; fill: none; }
+.svg-arch svg .arrow-head { fill: var(--text-muted); }
+
+/* FAQ */
+.faq-list { margin: 24px 0; }
+.faq-item {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 12px;
+  transition: all .25s;
+  overflow: hidden;
+}
+.faq-item:hover { border-color: var(--accent); }
+.faq-item[open] { border-color: var(--accent); box-shadow: 0 4px 16px rgba(99,102,241,.1); }
+.faq-item summary {
+  padding: 18px 24px;
+  font-size: 15px; font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+  display: flex; align-items: center;
+  transition: color .2s;
+}
+.faq-item summary::-webkit-details-marker { display: none; }
+.faq-item summary::before {
+  content: '▸'; margin-right: 12px;
+  color: var(--accent-light); font-size: 14px;
+  transition: transform .3s;
+}
+.faq-item[open] summary::before { transform: rotate(90deg); }
+.faq-item summary:hover { color: var(--accent-light); }
+.faq-answer {
+  padding: 0 24px 20px 44px;
+  font-size: 14px; color: var(--text-muted);
+  line-height: 1.8;
+}
+.faq-answer p { margin-bottom: 8px; }
+.faq-answer strong { color: var(--text); }
+
+/* FOOTER */
+footer {
+  margin-left: var(--nav-w);
+  text-align: center;
+  padding: 32px 24px;
+  font-size: 12px;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border);
+  background: var(--bg-nav);
+}
+
+/* REVEAL ANIMATION */
+.reveal { opacity: 0; transform: translateY(20px); transition: all .6s ease; }
+.reveal.visible { opacity: 1; transform: translateY(0); }
+
+/* MOBILE */
+@media (max-width: 768px) {
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; bottom: auto;
+    width: 100%; height: auto;
+    flex-direction: row; flex-wrap: wrap;
+    padding: 12px 16px;
+    overflow-x: auto;
+    border-right: none; border-bottom: 1px solid var(--border);
+  }
+  nav .logo { border-bottom: none; padding: 0 12px 0 0; margin-bottom: 0; }
+  nav a { padding: 6px 10px; font-size: 12px; border-left: none; border-bottom: 2px solid transparent; }
+  nav a.active { border-left: none; border-bottom-color: var(--accent); }
+  nav .spacer { display: none; }
+  nav .theme-toggle { margin: 0 0 0 auto; padding: 6px 10px; }
+  .main-wrap { margin-left: 0; }
+  main { margin-top: 56px; padding: 24px 16px 60px; }
+  footer { margin-left: 0; }
+  .hero h1 { font-size: 28px; }
+  .flow-diagram { flex-direction: column; gap: 8px; }
+  .flow-arrow { transform: rotate(90deg); }
+  .card-grid { grid-template-columns: 1fr; }
+  .stat-row { grid-template-columns: repeat(2, 1fr); }
+  .collab-cards { grid-template-columns: 1fr; }
+  .cmd-row { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<nav id="navbar">
+  <div class="logo">SoulChill E2E<span>自动化测试体系</span></div>
+  <a href="#hero" class="active"><span class="icon">🏠</span>概览</a>
+  <a href="#compare"><span class="icon">⚖️</span>方案对比</a>
+  <a href="#architecture"><span class="icon">🏗️</span>架构设计</a>
+  <a href="#recorder"><span class="icon">🎬</span>Case Recorder</a>
+  <a href="#tech"><span class="icon">⚡</span>技术亮点</a>
+  <a href="#collab"><span class="icon">🤝</span>协作指南</a>
+  <a href="#results"><span class="icon">📊</span>已有成果</a>
+  <a href="#quickstart"><span class="icon">🚀</span>快速上手</a>
+  <a href="#faq"><span class="icon">❓</span>FAQ</a>
+  <div class="spacer"></div>
+  <button class="theme-toggle" onclick="toggleTheme()">🌓 切换主题</button>
+</nav>
+
+<div class="main-wrap">
+<main>
+
+<!-- ===== HERO ===== -->
+<section id="hero" class="hero reveal">
+  <h1>SoulChill E2E 自动化测试体系</h1>
+  <p class="tagline">基于 maestro-runner + pytest 的 iOS 真机端到端测试方案<br>让回归测试从"人肉点点点"进化为"一键全自动"</p>
+  <div class="hero-badges">
+    <span class="badge purple">iOS 真机</span>
+    <span class="badge green">YAML + Python 双模式</span>
+    <span class="badge orange">PaddleOCR 智能识别</span>
+    <span class="badge cyan">Web 录制控制台</span>
+    <span class="badge purple">OpenCV 模板匹配</span>
+    <span class="badge green">自动录屏</span>
+  </div>
+</section>
+
+<!-- ===== PAIN POINTS ===== -->
+<section id="pain" class="reveal">
+  <h2><span class="sec-icon">🎯</span> 为什么做自动化测试</h2>
+  <p class="subtitle">从手动测试到自动化，解决移动端质量保障的核心痛点</p>
+
+  <h3 style="margin-bottom:16px;">自动化测试解决的问题</h3>
+  <div class="card-grid" style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));">
+    <div class="card">
+      <div class="card-icon">🔄</div>
+      <h4>回归测试效率</h4>
+      <p>每次发版需要重新验证数十个核心流程。手动需要数小时，自动化只需 13 分钟一键完成，释放 QA 人力做更有价值的探索性测试。</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🛡️</div>
+      <h4>防止线上故障</h4>
+      <p>功能改动可能引入意想不到的回归 Bug。自动化测试在合并代码前运行，<strong>提前拦截</strong>登录失败、Tab 异常、支付流程中断等严重问题。</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🌙</div>
+      <h4>7×24 无人值守</h4>
+      <p>自动化测试可以在夜间/周末自动运行，第二天上班直接看报告。不依赖人的时间和精力。</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">📊</div>
+      <h4>质量可度量</h4>
+      <p>每次运行产生通过率、耗时、失败截图等数据，让 App 质量从"感觉还行"变为<strong>可追踪、可对比</strong>的客观指标。</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🚀</div>
+      <h4>加速发版节奏</h4>
+      <p>有了自动化回归兜底，团队可以更自信地缩短发版周期，从双周发版走向每周甚至更快。</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🎯</div>
+      <h4>覆盖边界场景</h4>
+      <p>人工测试容易遗漏的场景（如弱网、多账号切换、长流程）可以被自动化稳定覆盖，不会因为"赶工"而跳过。</p>
+    </div>
+  </div>
+
+  <h3 style="margin:36px 0 16px;">我们面对的特殊挑战</h3>
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-icon">📱</div>
+      <h4>iOS 真机限制</h4>
+      <p>Maestro CLI 仅支持 iOS 模拟器，无法覆盖推送、相机、WebView、Face ID 等真机特有场景</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🧩</div>
+      <h4>写 Case 门槛高</h4>
+      <p>传统 XCUITest / Appium 学习成本高，QA 同事难以自主编写和维护测试用例</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">💬</div>
+      <h4>弹窗/H5 复杂</h4>
+      <p>App 内大量运营弹窗、H5 页面、WebView 登录，传统自动化工具难以稳定处理</p>
+    </div>
+  </div>
+
+  <div class="info-box">
+    <span class="ib-icon">💡</span>
+    <div><strong>我们的方案：</strong>自研 <strong>maestro-runner</strong>（Go 编写），兼容 Maestro YAML 语法，原生支持 iOS 真机 + USB 连接。内置 <strong>OCR + OpenCV 模板匹配 + 弹窗自动关闭</strong> 解决复杂场景，再通过 <strong>Case Recorder</strong> 降低 case 编写成本至"鼠标点点就能录"。</div>
+  </div>
+</section>
+
+<!-- ===== COMPARISON ===== -->
+<section id="compare" class="reveal">
+  <h2><span class="sec-icon">⚖️</span> 方案对比</h2>
+  <p class="subtitle">为什么选择自研 maestro-runner，而非 Appium / Maestro CLI / Midscene</p>
+
+  <table class="compare-table">
+    <thead>
+      <tr>
+        <th style="width:18%;">维度</th>
+        <th style="width:20.5%;">
+          <div class="compare-header ours">
+            <span class="tool-icon">🚀</span>
+            <span>maestro-runner</span>
+            <small style="color:var(--text-muted);font-weight:400;">(我们的方案)</small>
+          </div>
+        </th>
+        <th style="width:20.5%;">
+          <div class="compare-header">
+            <span class="tool-icon">🤖</span>
+            <span>Appium</span>
+          </div>
+        </th>
+        <th style="width:20.5%;">
+          <div class="compare-header">
+            <span class="tool-icon">🎵</span>
+            <span>Maestro CLI</span>
+          </div>
+        </th>
+        <th style="width:20.5%;">
+          <div class="compare-header">
+            <span class="tool-icon">🧠</span>
+            <span>Midscene.js</span>
+          </div>
+        </th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>iOS 真机支持</td>
+        <td class="highlight-col"><span class="check">✅ 原生支持</span></td>
+        <td><span class="check">✅ 支持</span></td>
+        <td><span class="cross">❌ 仅模拟器</span></td>
+        <td><span class="check">✅ 通过 WDA</span></td>
+      </tr>
+      <tr>
+        <td>用例编写方式</td>
+        <td class="highlight-col">YAML + Python</td>
+        <td>代码 (Java/Python/JS)</td>
+        <td>仅 YAML</td>
+        <td>自然语言 + YAML + JS</td>
+      </tr>
+      <tr>
+        <td>学习成本</td>
+        <td class="highlight-col"><span class="check">低</span></td>
+        <td><span class="cross">高（数周）</span></td>
+        <td><span class="check">极低（数小时）</span></td>
+        <td><span class="partial">中等</span></td>
+      </tr>
+      <tr>
+        <td>录制能力</td>
+        <td class="highlight-col"><span class="check">✅ Web 录制控制台</span></td>
+        <td><span class="partial">⚠️ Inspector 辅助</span></td>
+        <td><span class="partial">⚠️ Maestro Studio</span></td>
+        <td><span class="check">✅ Playground</span></td>
+      </tr>
+      <tr>
+        <td>执行速度</td>
+        <td class="highlight-col"><span class="check">快 (~0.9s/操作)</span></td>
+        <td><span class="cross">慢 (网络延迟)</span></td>
+        <td><span class="check">快</span></td>
+        <td><span class="partial">中等 (AI推理)</span></td>
+      </tr>
+      <tr>
+        <td>Flakiness</td>
+        <td class="highlight-col"><span class="check">低（弹窗自动关闭）</span></td>
+        <td><span class="cross">高（手动同步）</span></td>
+        <td><span class="check">极低 (&lt;1%)</span></td>
+        <td><span class="partial">中等（AI不确定性）</span></td>
+      </tr>
+      <tr>
+        <td>OCR 能力</td>
+        <td class="highlight-col"><span class="check">✅ PaddleOCR 内置</span></td>
+        <td><span class="cross">❌ 需自行集成</span></td>
+        <td><span class="cross">❌ 无</span></td>
+        <td><span class="check">✅ AI 视觉模型</span></td>
+      </tr>
+      <tr>
+        <td>图形元素识别</td>
+        <td class="highlight-col"><span class="check">✅ OpenCV 模板匹配</span></td>
+        <td><span class="cross">❌ 需自行集成</span></td>
+        <td><span class="cross">❌ 无</span></td>
+        <td><span class="check">✅ AI 视觉模型</span></td>
+      </tr>
+      <tr>
+        <td>复杂场景</td>
+        <td class="highlight-col"><span class="check">✅ Python + 可扩展</span></td>
+        <td><span class="check">✅ 完全编程能力</span></td>
+        <td><span class="cross">❌ YAML 受限</span></td>
+        <td><span class="partial">⚠️ JS + 自然语言</span></td>
+      </tr>
+      <tr>
+        <td>多语言 SDK</td>
+        <td class="highlight-col"><span class="check">✅ 任意语言 (HTTP API)</span></td>
+        <td><span class="check">✅ Java/Python/JS/Ruby</span></td>
+        <td><span class="cross">❌ 仅 YAML</span></td>
+        <td><span class="partial">⚠️ 仅 JS/TS</span></td>
+      </tr>
+      <tr>
+        <td>AI 依赖</td>
+        <td class="highlight-col"><span class="check">无需 AI</span></td>
+        <td><span class="check">无需 AI</span></td>
+        <td><span class="check">无需 AI</span></td>
+        <td><span class="cross">需要 LLM API</span></td>
+      </tr>
+      <tr>
+        <td>环境搭建</td>
+        <td class="highlight-col"><span class="check">简单（内置二进制）</span></td>
+        <td><span class="cross">复杂（1-2天）</span></td>
+        <td><span class="check">简单（单命令）</span></td>
+        <td><span class="partial">中等（WDA + Node.js）</span></td>
+      </tr>
+      <tr>
+        <td>CI/CD 集成</td>
+        <td class="highlight-col">pytest + JUnit/Allure</td>
+        <td>成熟（设备云）</td>
+        <td>CLI/Docker</td>
+        <td>Vitest 集成</td>
+      </tr>
+      <tr>
+        <td>WebView 支持</td>
+        <td class="highlight-col"><span class="check">OCR + 坐标兜底</span></td>
+        <td><span class="check">原生 Context 切换</span></td>
+        <td><span class="partial">有限</span></td>
+        <td><span class="check">AI 视觉驱动</span></td>
+      </tr>
+      <tr>
+        <td>运行成本</td>
+        <td class="highlight-col"><span class="check">免费 (本地)</span></td>
+        <td><span class="check">免费 (本地)</span></td>
+        <td><span class="partial">CLI 免费 / Cloud $250/月</span></td>
+        <td><span class="cross">LLM API 按量付费</span></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3 style="margin:32px 0 16px;">各方案定位一览</h3>
+
+  <!-- SVG Radar/Position Chart -->
+  <div class="svg-arch">
+    <svg viewBox="0 0 720 320" width="720" height="320" xmlns="http://www.w3.org/2000/svg">
+      <!-- Axes -->
+      <line x1="80" y1="280" x2="680" y2="280" stroke="var(--border)" stroke-width="1.5"/>
+      <line x1="80" y1="280" x2="80" y2="30" stroke="var(--border)" stroke-width="1.5"/>
+      <!-- Axis labels -->
+      <text x="380" y="310" text-anchor="middle" fill="var(--text-muted)" font-size="12" font-weight="600">学习 &amp; 使用门槛 →</text>
+      <text x="30" y="155" text-anchor="middle" fill="var(--text-muted)" font-size="12" font-weight="600" transform="rotate(-90,30,155)">功能丰富度 →</text>
+      <!-- Grid lines -->
+      <line x1="80" y1="200" x2="680" y2="200" stroke="var(--border)" stroke-width="0.5" stroke-dasharray="4"/>
+      <line x1="80" y1="120" x2="680" y2="120" stroke="var(--border)" stroke-width="0.5" stroke-dasharray="4"/>
+      <line x1="280" y1="30" x2="280" y2="280" stroke="var(--border)" stroke-width="0.5" stroke-dasharray="4"/>
+      <line x1="480" y1="30" x2="480" y2="280" stroke="var(--border)" stroke-width="0.5" stroke-dasharray="4"/>
+      <!-- Quadrant labels -->
+      <text x="180" y="55" text-anchor="middle" fill="var(--text-muted)" font-size="10" opacity="0.5">简单 &amp; 强大</text>
+      <text x="580" y="55" text-anchor="middle" fill="var(--text-muted)" font-size="10" opacity="0.5">复杂 &amp; 强大</text>
+      <text x="180" y="265" text-anchor="middle" fill="var(--text-muted)" font-size="10" opacity="0.5">简单 &amp; 基础</text>
+
+      <!-- Maestro CLI bubble -->
+      <circle cx="160" cy="220" r="36" fill="var(--green-bg)" stroke="var(--green)" stroke-width="2"/>
+      <text x="160" y="216" text-anchor="middle" fill="var(--green)" font-size="11" font-weight="700">Maestro CLI</text>
+      <text x="160" y="232" text-anchor="middle" fill="var(--green)" font-size="9">YAML 简单</text>
+      <text x="160" y="244" text-anchor="middle" fill="var(--green)" font-size="9">无真机</text>
+
+      <!-- Midscene bubble -->
+      <circle cx="420" cy="110" r="40" fill="var(--orange-bg)" stroke="var(--orange)" stroke-width="2"/>
+      <text x="420" y="103" text-anchor="middle" fill="var(--orange)" font-size="11" font-weight="700">Midscene.js</text>
+      <text x="420" y="118" text-anchor="middle" fill="var(--orange)" font-size="9">AI 视觉驱动</text>
+      <text x="420" y="130" text-anchor="middle" fill="var(--orange)" font-size="9">需 LLM API</text>
+
+      <!-- Appium bubble -->
+      <circle cx="580" cy="80" r="42" fill="var(--red-bg)" stroke="var(--red)" stroke-width="2"/>
+      <text x="580" y="73" text-anchor="middle" fill="var(--red)" font-size="11" font-weight="700">Appium</text>
+      <text x="580" y="88" text-anchor="middle" fill="var(--red)" font-size="9">最全功能</text>
+      <text x="580" y="100" text-anchor="middle" fill="var(--red)" font-size="9">最高复杂度</text>
+
+      <!-- Our solution bubble (highlighted) -->
+      <circle cx="240" cy="100" r="44" fill="var(--accent-bg)" stroke="var(--accent)" stroke-width="2.5"/>
+      <circle cx="240" cy="100" r="44" fill="none" stroke="var(--accent-light)" stroke-width="1" stroke-dasharray="4" opacity="0.5">
+        <animate attributeName="r" values="44;50;44" dur="3s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.5;0.2;0.5" dur="3s" repeatCount="indefinite"/>
+      </circle>
+      <text x="240" y="90" text-anchor="middle" fill="var(--accent-light)" font-size="12" font-weight="800">maestro-runner</text>
+      <text x="240" y="106" text-anchor="middle" fill="var(--accent-light)" font-size="9">易用 + 真机 + OCR</text>
+      <text x="240" y="118" text-anchor="middle" fill="var(--accent-light)" font-size="9">+ 录制 + Python</text>
+    </svg>
+  </div>
+
+  <div class="info-box">
+    <span class="ib-icon">💡</span>
+    <div>
+      <strong>选择 maestro-runner 的核心理由：</strong><br>
+      <strong>vs Appium</strong> — 搭建复杂、Case 编写门槛高，QA 无法独立使用<br>
+      <strong>vs Maestro CLI</strong> — 不支持 iOS 真机，是最致命的限制<br>
+      <strong>vs Midscene.js</strong> — 依赖 LLM API 调用（成本+延迟+不确定性），生产环境稳定性不足
+    </div>
+  </div>
+</section>
+
+<!-- ===== ARCHITECTURE ===== -->
+<section id="architecture" class="reveal">
+  <h2><span class="sec-icon">🏗️</span> 架构设计</h2>
+  <p class="subtitle">三层架构：测试调度 → 设备驱动 → App 操作</p>
+
+  <h3 style="margin-bottom:12px;">系统架构全景</h3>
+
+  <!-- SVG Architecture Diagram -->
+  <div class="svg-arch">
+    <svg viewBox="0 0 760 520" width="760" height="520" xmlns="http://www.w3.org/2000/svg">
+      <!-- Layer backgrounds -->
+      <rect x="20" y="10" width="720" height="120" rx="12" fill="var(--accent-bg)" stroke="var(--accent)" stroke-width="1" stroke-dasharray="4"/>
+      <rect x="20" y="150" width="720" height="120" rx="12" fill="var(--green-bg)" stroke="var(--green)" stroke-width="1" stroke-dasharray="4"/>
+      <rect x="20" y="290" width="720" height="110" rx="12" fill="var(--orange-bg)" stroke="var(--orange)" stroke-width="1" stroke-dasharray="4"/>
+      <rect x="20" y="420" width="720" height="88" rx="12" fill="var(--cyan-bg)" stroke="var(--cyan)" stroke-width="1" stroke-dasharray="4"/>
+
+      <!-- Layer labels -->
+      <text x="40" y="35" class="layer-label" fill="var(--accent-light)">测试调度层</text>
+      <text x="40" y="175" class="layer-label" fill="var(--green)">服务层</text>
+      <text x="40" y="315" class="layer-label" fill="var(--orange)">设备驱动层</text>
+      <text x="40" y="445" class="layer-label" fill="var(--cyan)">设备层</text>
+
+      <!-- Layer 1: Test Orchestration -->
+      <rect x="60" y="50" width="150" height="64" rx="8" fill="var(--bg-card)" stroke="var(--accent)" stroke-width="2"/>
+      <text x="135" y="75" text-anchor="middle" class="box-text" fill="var(--accent-light)">pytest</text>
+      <text x="135" y="92" text-anchor="middle" class="box-sub" fill="var(--text-muted)">统一调度 + 报告</text>
+
+      <rect x="250" y="50" width="150" height="64" rx="8" fill="var(--bg-card)" stroke="var(--accent)" stroke-width="1.5"/>
+      <text x="325" y="75" text-anchor="middle" class="box-text" fill="var(--accent-light)">YAML Flows</text>
+      <text x="325" y="92" text-anchor="middle" class="box-sub" fill="var(--text-muted)">12 个零代码用例</text>
+
+      <rect x="440" y="50" width="150" height="64" rx="8" fill="var(--bg-card)" stroke="var(--accent)" stroke-width="1.5"/>
+      <text x="515" y="75" text-anchor="middle" class="box-text" fill="var(--accent-light)">Python Cases</text>
+      <text x="515" y="92" text-anchor="middle" class="box-sub" fill="var(--text-muted)">7 个复杂场景</text>
+
+      <rect x="620" y="50" width="100" height="64" rx="8" fill="var(--bg-card)" stroke="var(--accent)" stroke-width="1.5"/>
+      <text x="670" y="75" text-anchor="middle" class="box-text" fill="var(--accent-light)">conftest</text>
+      <text x="670" y="92" text-anchor="middle" class="box-sub" fill="var(--text-muted)">YAML 自动发现</text>
+
+      <!-- Layer 2: Services -->
+      <rect x="60" y="188" width="190" height="64" rx="8" fill="var(--bg-card)" stroke="var(--green)" stroke-width="2"/>
+      <text x="155" y="213" text-anchor="middle" class="box-text" fill="var(--green)">maestro-runner serve</text>
+      <text x="155" y="230" text-anchor="middle" class="box-sub" fill="var(--text-muted)">:9900 · Go · 设备驱动核心</text>
+
+      <rect x="280" y="188" width="150" height="64" rx="8" fill="var(--bg-card)" stroke="var(--green)" stroke-width="1.5"/>
+      <text x="355" y="213" text-anchor="middle" class="box-text" fill="var(--green)">UI Server</text>
+      <text x="355" y="230" text-anchor="middle" class="box-sub" fill="var(--text-muted)">:3100 · 页面解析+OCR</text>
+
+      <rect x="460" y="188" width="150" height="64" rx="8" fill="var(--bg-card)" stroke="var(--green)" stroke-width="1.5"/>
+      <text x="535" y="213" text-anchor="middle" class="box-text" fill="var(--green)">Case Recorder</text>
+      <text x="535" y="230" text-anchor="middle" class="box-sub" fill="var(--text-muted)">:3200 · 录制控制台</text>
+
+      <rect x="640" y="168" width="90" height="40" rx="8" fill="var(--bg-card)" stroke="var(--green)" stroke-width="1.5"/>
+      <text x="685" y="192" text-anchor="middle" class="box-text" fill="var(--green)">OCR</text>
+
+      <rect x="640" y="215" width="90" height="40" rx="8" fill="var(--bg-card)" stroke="var(--green)" stroke-width="1.5"/>
+      <text x="685" y="239" text-anchor="middle" class="box-text" fill="var(--green)">OpenCV</text>
+
+      <!-- Layer 3: Device Driver -->
+      <rect x="200" y="325" width="200" height="60" rx="8" fill="var(--bg-card)" stroke="var(--orange)" stroke-width="2"/>
+      <text x="300" y="350" text-anchor="middle" class="box-text" fill="var(--orange)">WebDriverAgent</text>
+      <text x="300" y="367" text-anchor="middle" class="box-sub" fill="var(--text-muted)">:8432 · XCTest 框架</text>
+
+      <rect x="440" y="325" width="200" height="60" rx="8" fill="var(--bg-card)" stroke="var(--orange)" stroke-width="1.5"/>
+      <text x="540" y="350" text-anchor="middle" class="box-text" fill="var(--orange)">USB 转发 (usbmuxd)</text>
+      <text x="540" y="367" text-anchor="middle" class="box-sub" fill="var(--text-muted)">Mac ↔ iPhone 通信</text>
+
+      <!-- Layer 4: Device -->
+      <rect x="250" y="435" width="260" height="56" rx="8" fill="var(--bg-card)" stroke="var(--cyan)" stroke-width="2"/>
+      <text x="380" y="460" text-anchor="middle" class="box-text" fill="var(--cyan)">📱 SoulChill App (live.soulchill.ios)</text>
+      <text x="380" y="476" text-anchor="middle" class="box-sub" fill="var(--text-muted)">iPhone 真机</text>
+
+      <!-- Arrows (vertical connectors) -->
+      <defs>
+        <marker id="ah" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" class="arrow-head"/>
+        </marker>
+      </defs>
+      <!-- pytest → maestro-runner -->
+      <line x1="135" y1="114" x2="155" y2="186" class="arrow-line" marker-end="url(#ah)"/>
+      <!-- YAML → maestro-runner -->
+      <line x1="325" y1="114" x2="200" y2="186" class="arrow-line" marker-end="url(#ah)"/>
+      <!-- Python → maestro-runner -->
+      <line x1="515" y1="114" x2="220" y2="186" class="arrow-line" marker-end="url(#ah)"/>
+      <!-- maestro-runner → WDA -->
+      <line x1="155" y1="252" x2="280" y2="323" class="arrow-line" marker-end="url(#ah)"/>
+      <!-- Recorder → maestro-runner -->
+      <line x1="500" y1="252" x2="300" y2="323" class="arrow-line" marker-end="url(#ah)" stroke-dasharray="4"/>
+      <!-- WDA → App -->
+      <line x1="300" y1="385" x2="350" y2="433" class="arrow-line" marker-end="url(#ah)"/>
+      <!-- USB → WDA -->
+      <line x1="540" y1="385" x2="420" y2="433" class="arrow-line" marker-end="url(#ah)"/>
+      <!-- UI Server → OCR -->
+      <line x1="430" y1="210" x2="640" y2="188" class="arrow-line" marker-end="url(#ah)" stroke-dasharray="4"/>
+      <!-- UI Server → OpenCV -->
+      <line x1="430" y1="225" x2="640" y2="235" class="arrow-line" marker-end="url(#ah)" stroke-dasharray="4"/>
+    </svg>
+  </div>
+
+  <h3 style="margin: 32px 0 16px;">核心组件</h3>
+  <table>
+    <thead>
+      <tr><th>组件</th><th>技术栈</th><th>端口</th><th>职责</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong>pytest</strong></td>
+        <td>Python 3.12</td>
+        <td>—</td>
+        <td>统一调度 YAML flows + Python cases，fixture 管理，报告生成</td>
+      </tr>
+      <tr>
+        <td><strong>maestro-runner</strong></td>
+        <td>Go</td>
+        <td>:9900</td>
+        <td>设备驱动核心：tap / input / swipe / screenshot / run_flow / report</td>
+      </tr>
+      <tr>
+        <td><strong>WebDriverAgent</strong></td>
+        <td>XCTest</td>
+        <td>:8432</td>
+        <td>Apple 官方 UI 自动化框架，运行在真机上</td>
+      </tr>
+      <tr>
+        <td><strong>UI Server</strong></td>
+        <td>FastAPI</td>
+        <td>:3100</td>
+        <td>YAML JS 脚本调用的页面解析 + OCR 服务</td>
+      </tr>
+      <tr>
+        <td><strong>Case Recorder</strong></td>
+        <td>FastAPI</td>
+        <td>:3200</td>
+        <td>Web 录制控制台：实时镜像 + 操作录制 + 代码生成</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3 style="margin: 32px 0 16px;">双模式用例</h3>
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-icon">📄</div>
+      <h4>YAML Flows</h4>
+      <p>零代码编写，适合简单 UI 流程验证。Maestro 语法兼容，学习成本极低。</p>
+      <pre style="margin-top:12px;font-size:12px;">appId: ${APP_ID_IOS}
+tags: [smoke]
+---
+- launchApp:
+    appId: ${APP_ID_IOS}
+- tapOn:
+    id: "tab_home"
+- assertVisible:
+    id: "home_page"</pre>
+    </div>
+    <div class="card">
+      <div class="card-icon">🐍</div>
+      <h4>Python Cases</h4>
+      <p>复杂场景的灵活处理：条件分支、API 调用、多步骤登录注销等。</p>
+      <pre style="margin-top:12px;font-size:12px;">@pytest.mark.smoke
+def test_phone_login(app):
+    m = app
+    ensure_login_page(m)
+    m.tap(id="login_phone_button")
+    m.input_text(phone)
+    # ... SMS / password
+    logout_from_home(m)</pre>
+    </div>
+  </div>
+
+  <h3 style="margin: 32px 0 16px;">多语言扩展能力</h3>
+  <div class="info-box">
+    <span class="ib-icon">🔌</span>
+    <div><strong>核心设计：</strong>maestro-runner 是标准 HTTP JSON API 服务（<code class="inline-code">:9900</code>），不绑定任何编程语言。任何能发 HTTP 请求的语言都可以编写测试用例。</div>
+  </div>
+
+  <!-- SVG: Multi-language extensibility -->
+  <div class="svg-arch">
+    <svg viewBox="0 0 720 280" width="720" height="280" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="ah5" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" class="arrow-head"/>
+        </marker>
+      </defs>
+
+      <!-- Central API box -->
+      <rect x="270" y="90" width="180" height="100" rx="12" fill="var(--bg-card)" stroke="var(--accent)" stroke-width="2.5"/>
+      <text x="360" y="120" text-anchor="middle" font-size="16" font-weight="800" fill="var(--accent-light)">HTTP JSON API</text>
+      <text x="360" y="140" text-anchor="middle" font-size="11" fill="var(--text-muted)">maestro-runner :9900</text>
+      <text x="360" y="158" text-anchor="middle" font-size="10" fill="var(--text-muted)">POST /tap · /input · /swipe</text>
+      <text x="360" y="172" text-anchor="middle" font-size="10" fill="var(--text-muted)">GET /screenshot · /source</text>
+
+      <!-- Left side: Current -->
+      <text x="100" y="25" text-anchor="middle" font-size="11" font-weight="700" fill="var(--green)">✅ 当前已支持</text>
+
+      <!-- Python -->
+      <rect x="30" y="55" width="140" height="44" rx="8" fill="var(--green-bg)" stroke="var(--green)" stroke-width="2"/>
+      <text x="58" y="75" font-size="18">🐍</text>
+      <text x="115" y="75" text-anchor="middle" font-size="12" font-weight="700" fill="var(--green)">Python SDK</text>
+      <text x="115" y="90" text-anchor="middle" font-size="9" fill="var(--text-muted)">pye2e/lib/maestro.py</text>
+      <line x1="170" y1="77" x2="268" y2="120" class="arrow-line" marker-end="url(#ah5)" stroke="var(--green)"/>
+
+      <!-- YAML -->
+      <rect x="30" y="115" width="140" height="44" rx="8" fill="var(--green-bg)" stroke="var(--green)" stroke-width="2"/>
+      <text x="58" y="135" font-size="18">📄</text>
+      <text x="115" y="135" text-anchor="middle" font-size="12" font-weight="700" fill="var(--green)">YAML Flows</text>
+      <text x="115" y="150" text-anchor="middle" font-size="9" fill="var(--text-muted)">Maestro 语法兼容</text>
+      <line x1="170" y1="137" x2="268" y2="140" class="arrow-line" marker-end="url(#ah5)" stroke="var(--green)"/>
+
+      <!-- Right side: Extensible -->
+      <text x="620" y="25" text-anchor="middle" font-size="11" font-weight="700" fill="var(--cyan)">🔮 可轻松扩展</text>
+
+      <!-- Java -->
+      <rect x="550" y="42" width="140" height="40" rx="8" fill="var(--cyan-bg)" stroke="var(--cyan)" stroke-width="1.5" stroke-dasharray="4"/>
+      <text x="575" y="66" font-size="16">☕</text>
+      <text x="635" y="62" text-anchor="middle" font-size="12" font-weight="600" fill="var(--cyan)">Java / Kotlin</text>
+      <text x="635" y="76" text-anchor="middle" font-size="9" fill="var(--text-muted)">OkHttp + JUnit</text>
+      <line x1="548" y1="62" x2="452" y2="115" class="arrow-line" marker-end="url(#ah5)" stroke="var(--cyan)" stroke-dasharray="4"/>
+
+      <!-- JavaScript -->
+      <rect x="550" y="95" width="140" height="40" rx="8" fill="var(--cyan-bg)" stroke="var(--cyan)" stroke-width="1.5" stroke-dasharray="4"/>
+      <text x="575" y="119" font-size="16">🟨</text>
+      <text x="635" y="115" text-anchor="middle" font-size="12" font-weight="600" fill="var(--cyan)">JavaScript / TS</text>
+      <text x="635" y="129" text-anchor="middle" font-size="9" fill="var(--text-muted)">fetch + Vitest</text>
+      <line x1="548" y1="115" x2="452" y2="135" class="arrow-line" marker-end="url(#ah5)" stroke="var(--cyan)" stroke-dasharray="4"/>
+
+      <!-- Go -->
+      <rect x="550" y="148" width="140" height="40" rx="8" fill="var(--cyan-bg)" stroke="var(--cyan)" stroke-width="1.5" stroke-dasharray="4"/>
+      <text x="575" y="172" font-size="16">🔷</text>
+      <text x="635" y="168" text-anchor="middle" font-size="12" font-weight="600" fill="var(--cyan)">Go</text>
+      <text x="635" y="182" text-anchor="middle" font-size="9" fill="var(--text-muted)">net/http + testing</text>
+      <line x1="548" y1="168" x2="452" y2="155" class="arrow-line" marker-end="url(#ah5)" stroke="var(--cyan)" stroke-dasharray="4"/>
+
+      <!-- Swift -->
+      <rect x="550" y="201" width="140" height="40" rx="8" fill="var(--cyan-bg)" stroke="var(--cyan)" stroke-width="1.5" stroke-dasharray="4"/>
+      <text x="575" y="225" font-size="16">🍎</text>
+      <text x="635" y="221" text-anchor="middle" font-size="12" font-weight="600" fill="var(--cyan)">Swift</text>
+      <text x="635" y="235" text-anchor="middle" font-size="9" fill="var(--text-muted)">URLSession + XCTest</text>
+      <line x1="548" y1="221" x2="452" y2="170" class="arrow-line" marker-end="url(#ah5)" stroke="var(--cyan)" stroke-dasharray="4"/>
+
+      <!-- Bottom explanation -->
+      <rect x="130" y="215" width="390" height="50" rx="8" fill="var(--accent-bg)" stroke="var(--accent)" stroke-width="1"/>
+      <text x="325" y="237" text-anchor="middle" font-size="11" font-weight="700" fill="var(--accent-light)">扩展一个新语言 SDK 只需实现 HTTP Client 封装</text>
+      <text x="325" y="253" text-anchor="middle" font-size="10" fill="var(--text-muted)">核心 API：POST /tap, /input, /swipe, /wait, /visible · GET /screenshot, /source, /health</text>
+    </svg>
+  </div>
+
+  <div class="card-grid" style="margin-top:20px;">
+    <div class="card">
+      <div class="card-icon">☕</div>
+      <h4>Java / Kotlin</h4>
+      <p>Android 开发者可用熟悉的语言写 case。OkHttp 发请求 + JUnit5 做断言，无需学 Python。</p>
+      <pre style="margin-top:10px;font-size:11px;">// Java 伪代码 — 仅需封装 HTTP
+var resp = http.post(":9900/tap",
+    Map.of("id", "tab_home"));
+assert resp.get("status").equals("ok");</pre>
+    </div>
+    <div class="card">
+      <div class="card-icon">🟨</div>
+      <h4>JavaScript / TypeScript</h4>
+      <p>Web 前端开发者可用 JS 写 case。fetch API + Vitest/Jest 即可驱动真机测试。</p>
+      <pre style="margin-top:10px;font-size:11px;">// TypeScript 伪代码
+const res = await fetch(":9900/tap", {
+  method: "POST",
+  body: JSON.stringify({ id: "tab_home" })
+});
+expect(res.status).toBe(200);</pre>
+    </div>
+    <div class="card">
+      <div class="card-icon">🍎</div>
+      <h4>Swift</h4>
+      <p>iOS 开发者可用 Swift + XCTest 编写，与 Unit Test 统一技术栈。</p>
+      <pre style="margin-top:10px;font-size:11px;">// Swift 伪代码
+let data = try await URLSession.shared
+  .post(":9900/tap", ["id": "tab_home"])
+XCTAssert(data.status == "ok")</pre>
+    </div>
+  </div>
+
+  <div class="info-box warn" style="margin-top:16px;">
+    <span class="ib-icon">📌</span>
+    <div><strong>当前选择 Python 的原因：</strong>与 pytest 生态深度集成（marker / fixture / 报告），PaddleOCR 原生支持，Case Recorder 代码生成已实现。扩展其他语言仅需封装 HTTP Client，无需改动 maestro-runner。</div>
+  </div>
+</section>
+
+<!-- ===== RECORDER ===== -->
+<section id="recorder" class="reveal">
+  <h2><span class="sec-icon">🎬</span> Case Recorder 录制控制台</h2>
+  <p class="subtitle">浏览器内操作真机，录制即生成测试用例</p>
+
+  <!-- SVG Recorder Flow -->
+  <div class="svg-arch">
+    <svg viewBox="0 0 760 200" width="760" height="200" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="ah2" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" class="arrow-head"/>
+        </marker>
+      </defs>
+
+      <!-- Step 1: Browser -->
+      <rect x="20" y="50" width="140" height="100" rx="12" fill="var(--bg-card)" stroke="var(--red)" stroke-width="2"/>
+      <text x="90" y="80" text-anchor="middle" font-size="22">🖥️</text>
+      <text x="90" y="102" text-anchor="middle" class="box-text" fill="var(--red)">浏览器 :3200</text>
+      <text x="90" y="118" text-anchor="middle" class="box-sub" fill="var(--text-muted)">用户点击操作</text>
+      <text x="90" y="134" text-anchor="middle" class="box-sub" fill="var(--text-muted)">实时 MJPEG 镜像</text>
+
+      <line x1="160" y1="100" x2="190" y2="100" class="arrow-line" marker-end="url(#ah2)"/>
+
+      <!-- Step 2: Parse -->
+      <rect x="195" y="50" width="140" height="100" rx="12" fill="var(--bg-card)" stroke="var(--orange)" stroke-width="2"/>
+      <text x="265" y="80" text-anchor="middle" font-size="22">🔍</text>
+      <text x="265" y="102" text-anchor="middle" class="box-text" fill="var(--orange)">WDA XML 解析</text>
+      <text x="265" y="118" text-anchor="middle" class="box-sub" fill="var(--text-muted)">定位元素</text>
+      <text x="265" y="134" text-anchor="middle" class="box-sub" fill="var(--text-muted)">推荐 ID/text/坐标</text>
+
+      <line x1="335" y1="100" x2="365" y2="100" class="arrow-line" marker-end="url(#ah2)"/>
+
+      <!-- Step 3: Execute -->
+      <rect x="370" y="50" width="140" height="100" rx="12" fill="var(--bg-card)" stroke="var(--green)" stroke-width="2"/>
+      <text x="440" y="80" text-anchor="middle" font-size="22">⚡</text>
+      <text x="440" y="102" text-anchor="middle" class="box-text" fill="var(--green)">WDA 直连执行</text>
+      <text x="440" y="118" text-anchor="middle" class="box-sub" fill="var(--text-muted)">tap / swipe / input</text>
+      <text x="440" y="134" text-anchor="middle" class="box-sub" fill="var(--text-muted)">响应 ~0.9s</text>
+
+      <line x1="510" y1="100" x2="540" y2="100" class="arrow-line" marker-end="url(#ah2)"/>
+
+      <!-- Step 4: CodeGen -->
+      <rect x="545" y="50" width="180" height="100" rx="12" fill="var(--bg-card)" stroke="var(--accent)" stroke-width="2"/>
+      <text x="635" y="80" text-anchor="middle" font-size="22">📝</text>
+      <text x="635" y="102" text-anchor="middle" class="box-text" fill="var(--accent-light)">双格式代码生成</text>
+      <text x="595" y="126" text-anchor="middle" class="box-sub" fill="var(--text-muted)">YAML</text>
+      <text x="675" y="126" text-anchor="middle" class="box-sub" fill="var(--text-muted)">Python</text>
+      <!-- Two small file icons -->
+      <rect x="565" y="131" width="55" height="14" rx="3" fill="var(--green-bg)" stroke="var(--green)" stroke-width="1"/>
+      <text x="592" y="142" text-anchor="middle" font-size="8" fill="var(--green)">.yaml</text>
+      <rect x="645" y="131" width="55" height="14" rx="3" fill="var(--accent-bg)" stroke="var(--accent)" stroke-width="1"/>
+      <text x="672" y="142" text-anchor="middle" font-size="8" fill="var(--accent-light)">.py</text>
+
+      <!-- Bottom: numbered steps -->
+      <text x="90" y="175" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text-muted)">① 操作</text>
+      <text x="265" y="175" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text-muted)">② 解析</text>
+      <text x="440" y="175" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text-muted)">③ 执行</text>
+      <text x="635" y="175" text-anchor="middle" font-size="11" font-weight="700" fill="var(--text-muted)">④ 生成</text>
+    </svg>
+  </div>
+
+  <h3 style="margin: 28px 0 16px;">核心能力</h3>
+  <div class="card-grid">
+    <div class="card">
+      <div class="card-icon">📺</div>
+      <h4>实时设备镜像</h4>
+      <p>MJPEG 实时流，在浏览器中看到真机画面并直接操作</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">🎯</div>
+      <h4>智能元素定位</h4>
+      <p>点击后自动解析 WDA XML，推荐最佳定位策略：accessibilityId → text → 坐标</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">⚡</div>
+      <h4>双格式代码生成</h4>
+      <p>同时生成 YAML flow 和 Python case 两种格式，按需选择</p>
+    </div>
+    <div class="card">
+      <div class="card-icon">✏️</div>
+      <h4>步骤编辑</h4>
+      <p>录制后可插入、修改、删除任意步骤，无需重新录制</p>
+    </div>
+  </div>
+
+  <div class="info-box">
+    <span class="ib-icon">🚀</span>
+    <div><strong>性能优化成果：</strong>WDA 直连优化后，操作响应时间从 <strong>~22s → ~0.9s</strong>，达到可用级别。</div>
+  </div>
+
+  <h3 style="margin: 28px 0 16px;">支持的操作类型</h3>
+  <div class="pill-list">
+    <span class="pill">Tap 点击</span>
+    <span class="pill">Long Press 长按</span>
+    <span class="pill">Swipe 滑动</span>
+    <span class="pill">Input 输入</span>
+    <span class="pill">Back 返回</span>
+    <span class="pill">Wait 等待</span>
+    <span class="pill">Assert 断言</span>
+    <span class="pill">Screenshot 截图</span>
+  </div>
+</section>
+
+<!-- ===== TECH ===== -->
+<section id="tech" class="reveal">
+  <h2><span class="sec-icon">⚡</span> 技术亮点</h2>
+  <p class="subtitle">解决 iOS 真机自动化的关键技术难题</p>
+
+  <!-- OCR -->
+  <div class="card" style="margin-bottom:20px;">
+    <h4 style="font-size:17px;">🔍 PaddleOCR 智能文字识别</h4>
+    <p style="margin:12px 0;">系统弹窗、WebView H5 页面无法通过 accessibilityId 定位——用 OCR 截图识别文字坐标。</p>
+    <pre style="font-size:12px;"># Python 调用方式
+result = m.ocr_find("登录")
+if result["found"]:
+    m.tap(point=result["point"])  # 返回百分比坐标 "50%,90%"
+
+# 也支持区域裁剪，只扫描屏幕底部 30%
+result = m.ocr_find("确定", region=(70, 0, 100, 100))</pre>
+    <p style="font-size:13px;color:var(--text-muted);margin-top:8px;">适用场景：Apple 登录弹窗、系统权限弹窗、H5 关闭按钮、Google WebView 等</p>
+  </div>
+
+  <!-- OpenCV Template Matching -->
+  <div class="card" style="margin-bottom:20px;">
+    <h4 style="font-size:17px;">🔬 OpenCV 模板匹配 — 图形按钮毫秒级定位</h4>
+    <p style="margin:12px 0;">纯图形元素（如 × 关闭按钮）无文字、无 accessibilityId，OCR 和 WDA 均无法识别。通过 OpenCV 模板匹配在截图中定位这类图形，总耗时 ~0.35s（截图 0.3s + 匹配 ~20ms/4模板）。实测金色 × 按钮命中置信度 <strong>0.935</strong>（阈值 0.87），OCR 单次 6-11s，OpenCV 约 <strong>20 倍提速</strong>。</p>
+    <pre style="font-size:12px;"># 1x 归一化策略：截图和模板都缩放到 1x 再灰度匹配
+# 自动适配 @2x/@3x 资源，无需关心设备分辨率
+from pye2e.lib.template_match import find_template
+
+result = find_template(screenshot_png, "close_discount_gift_pop@2x.png")
+if result["found"]:
+    m.tap(point=result["point"])  # 返回百分比坐标 "42%,18%"</pre>
+    <div style="display:flex;gap:12px;margin-top:14px;flex-wrap:wrap;">
+      <span class="pill">截图 ~300ms</span>
+      <span class="pill">匹配 ~5ms/模板 × 4</span>
+      <span class="pill">实测 conf=0.935</span>
+      <span class="pill">阈值 0.87</span>
+      <span class="pill">灰度+1x归一化</span>
+    </div>
+  </div>
+
+  <!-- Popup -->
+  <div class="card" style="margin-bottom:20px;">
+    <h4 style="font-size:17px;">🛡️ 弹窗自动关闭机制</h4>
+    <p style="margin:12px 0;">App 启动后常有各种弹窗遮挡目标元素，导致操作失败。SDK 内置自动重试 + 六级降级弹窗关闭链路。</p>
+    <!-- SVG Popup Handling Flow (updated with template matching first) -->
+    <div class="svg-arch" style="margin:16px 0;padding:16px;">
+      <svg viewBox="0 0 720 180" width="720" height="180" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="ah3" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" class="arrow-head"/>
+          </marker>
+        </defs>
+        <!-- Popup types -->
+        <text x="10" y="15" font-size="10" font-weight="600" fill="var(--text-muted)">已覆盖弹窗：</text>
+        <rect x="90" y="4" width="50" height="18" rx="9" fill="var(--accent-bg)"/><text x="115" y="17" text-anchor="middle" font-size="9" fill="var(--accent-light)">H5</text>
+        <rect x="145" y="4" width="60" height="18" rx="9" fill="var(--accent-bg)"/><text x="175" y="17" text-anchor="middle" font-size="9" fill="var(--accent-light)">新手任务</text>
+        <rect x="210" y="4" width="50" height="18" rx="9" fill="var(--accent-bg)"/><text x="235" y="17" text-anchor="middle" font-size="9" fill="var(--accent-light)">游戏</text>
+        <rect x="265" y="4" width="50" height="18" rx="9" fill="var(--accent-bg)"/><text x="290" y="17" text-anchor="middle" font-size="9" fill="var(--accent-light)">权限</text>
+        <rect x="320" y="4" width="55" height="18" rx="9" fill="var(--accent-bg)"/><text x="347" y="17" text-anchor="middle" font-size="9" fill="var(--accent-light)">图形×</text>
+        <rect x="380" y="4" width="50" height="18" rx="9" fill="var(--accent-bg)"/><text x="405" y="17" text-anchor="middle" font-size="9" fill="var(--accent-light)">知道了</text>
+        <rect x="435" y="4" width="45" height="18" rx="9" fill="var(--accent-bg)"/><text x="457" y="17" text-anchor="middle" font-size="9" fill="var(--accent-light)">确定</text>
+        <rect x="485" y="4" width="45" height="18" rx="9" fill="var(--accent-bg)"/><text x="507" y="17" text-anchor="middle" font-size="9" fill="var(--accent-light)">跳过</text>
+
+        <!-- Step boxes -->
+        <rect x="10" y="40" width="90" height="50" rx="8" fill="var(--red-bg)" stroke="var(--red)" stroke-width="1.5"/>
+        <text x="55" y="62" text-anchor="middle" font-size="11" font-weight="700" fill="var(--red)">tap 失败</text>
+        <text x="55" y="78" text-anchor="middle" font-size="9" fill="var(--text-muted)">元素被遮挡</text>
+
+        <line x1="100" y1="65" x2="118" y2="65" class="arrow-line" marker-end="url(#ah3)"/>
+
+        <rect x="122" y="40" width="105" height="50" rx="8" fill="var(--green-bg)" stroke="var(--green)" stroke-width="2"/>
+        <text x="174" y="58" text-anchor="middle" font-size="10" font-weight="700" fill="var(--green)">模板匹配</text>
+        <text x="174" y="72" text-anchor="middle" font-size="9" fill="var(--text-muted)">OpenCV ~5ms</text>
+        <text x="174" y="84" text-anchor="middle" font-size="8" fill="var(--green)">★ 最快路径</text>
+
+        <line x1="227" y1="65" x2="243" y2="65" class="arrow-line" marker-end="url(#ah3)"/>
+
+        <rect x="247" y="40" width="95" height="50" rx="8" fill="var(--orange-bg)" stroke="var(--orange)" stroke-width="1.5"/>
+        <text x="294" y="62" text-anchor="middle" font-size="10" font-weight="700" fill="var(--orange)">系统弹窗</text>
+        <text x="294" y="78" text-anchor="middle" font-size="9" fill="var(--text-muted)">OCR 关键词</text>
+
+        <line x1="342" y1="65" x2="358" y2="65" class="arrow-line" marker-end="url(#ah3)"/>
+
+        <rect x="362" y="40" width="95" height="50" rx="8" fill="var(--accent-bg)" stroke="var(--accent)" stroke-width="1.5"/>
+        <text x="409" y="62" text-anchor="middle" font-size="10" font-weight="700" fill="var(--accent-light)">规则匹配</text>
+        <text x="409" y="78" text-anchor="middle" font-size="9" fill="var(--text-muted)">check_ui</text>
+
+        <line x1="457" y1="65" x2="473" y2="65" class="arrow-line" marker-end="url(#ah3)"/>
+
+        <rect x="477" y="40" width="95" height="50" rx="8" fill="var(--orange-bg)" stroke="var(--orange)" stroke-width="1.5"/>
+        <text x="524" y="62" text-anchor="middle" font-size="10" font-weight="700" fill="var(--orange)">OCR 兜底</text>
+        <text x="524" y="78" text-anchor="middle" font-size="9" fill="var(--text-muted)">PaddleOCR</text>
+
+        <line x1="572" y1="65" x2="588" y2="65" class="arrow-line" marker-end="url(#ah3)"/>
+
+        <rect x="592" y="40" width="110" height="50" rx="8" fill="var(--cyan-bg)" stroke="var(--cyan)" stroke-width="2"/>
+        <text x="647" y="62" text-anchor="middle" font-size="11" font-weight="700" fill="var(--cyan)">重试原操作</text>
+        <text x="647" y="78" text-anchor="middle" font-size="9" fill="var(--text-muted)">最多 3 次</text>
+
+        <!-- Retry loop arrow -->
+        <path d="M647,90 L647,140 L55,140 L55,92" fill="none" stroke="var(--text-muted)" stroke-width="1" stroke-dasharray="4" marker-end="url(#ah3)"/>
+        <text x="350" y="158" text-anchor="middle" font-size="9" fill="var(--text-muted)">仍失败 → 重试循环（关闭弹窗后自动重试原操作）</text>
+
+        <!-- Performance note -->
+        <text x="174" y="108" text-anchor="middle" font-size="8" fill="var(--green)">↑ 0.35s 解决 80% 弹窗</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- UI Parse -->
+  <div class="card" style="margin-bottom:20px;">
+    <h4 style="font-size:17px;">🧠 UI 语义解析</h4>
+    <p style="margin:12px 0;">解析 WDA 源 XML，识别当前页面名称和弹窗列表，让 case 能做"智能判断"。</p>
+    <pre style="font-size:12px;">ui = m.check_ui()
+print(ui["page"]["name"])    # → "home" / "login_page" / "profile_page"
+print(ui["popups"]["list"])  # → "hasH5PopupClose,hasAllow"</pre>
+  </div>
+
+  <!-- WebView -->
+  <div class="card">
+    <h4 style="font-size:17px;">🌐 WebView 处理策略</h4>
+    <p style="margin:12px 0;">H5 页面内元素无法通过 WDA 原生定位，采用三级降级策略：</p>
+    <div class="svg-arch" style="padding:16px;margin:12px 0;">
+      <svg viewBox="0 0 600 100" width="600" height="100" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="ah4" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
+            <polygon points="0 0, 8 3, 0 6" class="arrow-head"/>
+          </marker>
+        </defs>
+        <!-- Priority 1 -->
+        <rect x="10" y="15" width="150" height="60" rx="10" fill="var(--green-bg)" stroke="var(--green)" stroke-width="2"/>
+        <text x="85" y="38" text-anchor="middle" font-size="20">🏷️</text>
+        <text x="85" y="58" text-anchor="middle" font-size="12" font-weight="700" fill="var(--green)">原生 ID (最优)</text>
+
+        <line x1="160" y1="45" x2="195" y2="45" class="arrow-line" marker-end="url(#ah4)"/>
+        <text x="178" y="38" text-anchor="middle" font-size="9" fill="var(--text-muted)">失败</text>
+
+        <!-- Priority 2 -->
+        <rect x="200" y="15" width="150" height="60" rx="10" fill="var(--orange-bg)" stroke="var(--orange)" stroke-width="2"/>
+        <text x="275" y="38" text-anchor="middle" font-size="20">🔍</text>
+        <text x="275" y="58" text-anchor="middle" font-size="12" font-weight="700" fill="var(--orange)">OCR 识别 (备选)</text>
+
+        <line x1="350" y1="45" x2="385" y2="45" class="arrow-line" marker-end="url(#ah4)"/>
+        <text x="368" y="38" text-anchor="middle" font-size="9" fill="var(--text-muted)">失败</text>
+
+        <!-- Priority 3 -->
+        <rect x="390" y="15" width="180" height="60" rx="10" fill="var(--red-bg)" stroke="var(--red)" stroke-width="2"/>
+        <text x="480" y="38" text-anchor="middle" font-size="20">📍</text>
+        <text x="480" y="58" text-anchor="middle" font-size="12" font-weight="700" fill="var(--red)">坐标兜底 (最后手段)</text>
+
+        <text x="85" y="90" text-anchor="middle" font-size="10" fill="var(--text-muted)">accessibilityId</text>
+        <text x="275" y="90" text-anchor="middle" font-size="10" fill="var(--text-muted)">PaddleOCR 截图</text>
+        <text x="480" y="90" text-anchor="middle" font-size="10" fill="var(--text-muted)">百分比坐标 point</text>
+      </svg>
+    </div>
+    <div class="info-box warn" style="margin-top:12px;">
+      <span class="ib-icon">⚠️</span>
+      <div>禁止使用 <code class="inline-code">css=</code> 选择器 — WDA 对 WebView CSS 查询支持不稳定。</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== COLLABORATION ===== -->
+<section id="collab" class="reveal">
+  <h2><span class="sec-icon">🤝</span> 各端协作指南</h2>
+  <p class="subtitle">E2E 测试需要各端开发者的配合，以下是各角色的参与方式</p>
+
+  <div class="collab-cards">
+    <!-- iOS -->
+    <div class="collab-card role-ios">
+      <span class="role-tag">iOS 开发</span>
+      <h4>核心配合者</h4>
+      <ul>
+        <li><strong>添加 accessibilityIdentifier</strong> — 为可测试控件设置唯一 ID</li>
+        <li><strong>命名规则</strong> — 用模块前缀避免子串冲突（如 <code class="inline-code">tab_profile</code> 而非 <code class="inline-code">tab_me</code>，因为 <code class="inline-code">tab_message</code> 包含 <code class="inline-code">tab_me</code>）</li>
+        <li><strong>CYL TabBar 注意</strong> — tabBarItem 的 ID 无效，需设置在自定义 Button 上</li>
+        <li><strong>验证方式</strong> — 编译安装后用 <code class="inline-code">m.source()</code> 检查 WDA XML 确认 ID 生效</li>
+        <li><strong>页面级 ID</strong> — 在 ViewController.view 上设置（如 <code class="inline-code">home_page</code>），用于页面识别</li>
+      </ul>
+    </div>
+    <!-- Android -->
+    <div class="collab-card role-android">
+      <span class="role-tag">Android 开发</span>
+      <h4>未来扩展</h4>
+      <ul>
+        <li><strong>了解体系</strong> — maestro-runner 架构可复用于 Android（通过 UIAutomator2）</li>
+        <li><strong>ID 规范同步</strong> — 提前按相同命名规范设置 <code class="inline-code">contentDescription</code></li>
+        <li><strong>YAML 复用</strong> — 同一份 YAML case 可通过 <code class="inline-code">${APP_ID}</code> 变量适配双平台</li>
+        <li><strong>未来计划</strong> — Android 端接入后可共享测试报告和 CI 流程</li>
+      </ul>
+    </div>
+    <!-- Web -->
+    <div class="collab-card role-web">
+      <span class="role-tag">Web / H5 开发</span>
+      <h4>WebView 适配</h4>
+      <ul>
+        <li><strong>文字可识别性</strong> — OCR 依赖截图识别，避免图片文字（用真实文本节点）</li>
+        <li><strong>关闭按钮</strong> — H5 弹窗关闭按钮建议用原生实现并加 ID</li>
+        <li><strong>禁用 css=</strong> — WDA 不支持 WebView CSS 查询，用 OCR 或原生 ID 替代</li>
+        <li><strong>测试配合</strong> — H5 页面变更后需通知 QA 更新 OCR 匹配文案</li>
+      </ul>
+    </div>
+    <!-- QA -->
+    <div class="collab-card role-qa">
+      <span class="role-tag">QA 测试</span>
+      <h4>主要使用者</h4>
+      <ul>
+        <li><strong>录制 case</strong> — 用 Recorder 浏览器操作生成 YAML/Python 用例</li>
+        <li><strong>手写 YAML</strong> — 简单场景直接用 YAML 编写（无需编程）</li>
+        <li><strong>运行测试</strong> — <code class="inline-code">./scripts/run_e2e.sh -m smoke</code> 一键冒烟</li>
+        <li><strong>查看报告</strong> — HTML / JUnit / Allure 三种格式报告</li>
+        <li><strong>提需求</strong> — 需要新 ID 时与 iOS 开发沟通</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3 style="margin: 32px 0 16px;">accessibilityIdentifier 命名规范</h3>
+  <div class="info-box warn">
+    <span class="ib-icon">⚠️</span>
+    <div><strong>关键陷阱：</strong>maestro-runner 使用 <code class="inline-code">CONTAINS</code> 匹配 ID，不是精确匹配。因此 ID 命名必须确保互不包含！</div>
+  </div>
+  <table>
+    <thead>
+      <tr><th>模块</th><th>ID 前缀</th><th>示例</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>Tab 栏</td><td><code class="inline-code">tab_</code></td><td>tab_home, tab_live, tab_feed, tab_message, tab_profile</td></tr>
+      <tr><td>登录页</td><td><code class="inline-code">login_</code></td><td>login_phone_button, login_apple_button</td></tr>
+      <tr><td>注册页</td><td><code class="inline-code">register_</code></td><td>register_gender_male, register_info_continue</td></tr>
+      <tr><td>星球(首页)</td><td><code class="inline-code">planet_</code></td><td>planet_filter_btn, planet_tab_recommend</td></tr>
+      <tr><td>派对列表</td><td><code class="inline-code">live_list_</code></td><td>live_list_page, live_list_room_cell</td></tr>
+      <tr><td>动态</td><td><code class="inline-code">feed_</code></td><td>feed_page, feed_post_btn, feed_moment_cell</td></tr>
+      <tr><td>消息</td><td><code class="inline-code">msg_</code></td><td>msg_page, msg_search_btn, msg_conversation_cell</td></tr>
+      <tr><td>个人中心</td><td><code class="inline-code">profile_</code></td><td>profile_page, profile_user_info, profile_wallet</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ===== RESULTS ===== -->
+<section id="results" class="reveal">
+  <h2><span class="sec-icon">📊</span> 已有成果</h2>
+  <p class="subtitle">当前项目进展与覆盖情况</p>
+
+  <div class="stat-row">
+    <div class="stat">
+      <div class="num">26</div>
+      <div class="label">测试用例总数</div>
+    </div>
+    <div class="stat">
+      <div class="num">5</div>
+      <div class="label">登录方式覆盖</div>
+    </div>
+    <div class="stat">
+      <div class="num">5</div>
+      <div class="label">Tab 页面覆盖</div>
+    </div>
+    <div class="stat">
+      <div class="num">3</div>
+      <div class="label">输出报告格式</div>
+    </div>
+  </div>
+
+  <h3 style="margin: 28px 0 12px;">YAML 测试用例（13 个）</h3>
+  <table>
+    <thead><tr><th>模块</th><th>用例</th><th>标签</th></tr></thead>
+    <tbody>
+      <tr><td>首页</td><td>闪屏检测、Tab 导航、Feed 列表、搜索</td><td>smoke / static</td></tr>
+      <tr><td>登录</td><td>Apple 登录（JS）、国家码选择</td><td>auth</td></tr>
+      <tr><td>账号</td><td>登出流程</td><td>auth</td></tr>
+      <tr><td>配置</td><td>Banner 展示、弹窗检测、A/B 测试</td><td>dynamic</td></tr>
+      <tr><td>调试</td><td>Source Dump、JS Check</td><td>debug</td></tr>
+      <tr><td>录制</td><td>Recorder 生成的用例</td><td>recorded</td></tr>
+    </tbody>
+  </table>
+
+  <h3 style="margin: 28px 0 12px;">Python 测试用例（13 个）</h3>
+  <table>
+    <thead><tr><th>模块</th><th>用例</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>登录+注销</td><td>手机号登录</td><td>短信验证码 / 密码登录 + 注销全流程</td></tr>
+      <tr><td>登录+注销</td><td>Apple 登录+删号</td><td>Apple Sign-In + OCR 系统弹窗 + 账号注销</td></tr>
+      <tr><td>登录+注销</td><td>Google 登录+删号</td><td>WebView 登录 + OCR 处理</td></tr>
+      <tr><td>登录+注销</td><td>Facebook 登录+删号</td><td>WebView 登录 + 弹窗处理</td></tr>
+      <tr><td>登录+注销</td><td>Snapchat 登录+删号</td><td>WebView 登录 + 弹窗处理</td></tr>
+      <tr><td>录制</td><td>录制生成（8 个）</td><td>Recorder 自动生成：直播房进出、游戏房、语音房等</td></tr>
+    </tbody>
+  </table>
+
+  <h3 style="margin: 28px 0 12px;">报告输出 — 三种格式</h3>
+  <p style="font-size:13px;color:var(--text-muted);margin-bottom:20px;">每次运行结束自动生成到 <code class="inline-code">reports/&lt;timestamp&gt;/</code>，以下展示来自真实运行数据（2026-06-15 7 个用例全部通过）</p>
+
+  <!-- Report Format 1: HTML Report with iframe -->
+  <div class="card" style="margin-bottom:20px;">
+    <h4 style="font-size:17px;">📝 HTML Report — maestro-runner 内置可视化报告</h4>
+    <p style="margin:8px 0 4px;font-size:13px;color:var(--text-muted);">
+      maestro-runner 内置生成，含通过率、每步操作截图、耗时统计、设备信息。以下嵌入的是真实报告：
+    </p>
+    <div style="margin:12px 0;border:1px solid var(--border);border-radius:8px;overflow:hidden;">
+      <div style="background:var(--border);padding:6px 12px;display:flex;align-items:center;gap:8px;">
+        <span style="width:10px;height:10px;border-radius:50%;background:#ef4444;display:inline-block;"></span>
+        <span style="width:10px;height:10px;border-radius:50%;background:#f59e0b;display:inline-block;"></span>
+        <span style="width:10px;height:10px;border-radius:50%;background:#22c55e;display:inline-block;"></span>
+        <span style="flex:1;text-align:center;font-size:11px;color:var(--text-muted);">report.html — 7 passed · 0 failed · 13m03s · milo的iPhone</span>
+      </div>
+      <iframe src="reports/20260615_162312/report.html" style="width:100%;height:500px;border:none;background:#fff;" loading="lazy"></iframe>
+    </div>
+    <p style="font-size:12px;color:var(--text-muted);margin-top:8px;">↑ 真实报告嵌入，可在 iframe 内滚动浏览、点击展开用例查看每步截图</p>
+  </div>
+  <div class="card" style="margin-bottom:20px;display:none;">
+    <div class="svg-arch" style="padding:12px;">
+      <svg viewBox="0 0 680 230" width="680" height="230" xmlns="http://www.w3.org/2000/svg">
+        <!-- Browser frame -->
+        <rect x="10" y="10" width="660" height="210" rx="8" fill="var(--code-bg)" stroke="var(--border)" stroke-width="1.5"/>
+        <!-- Title bar -->
+        <rect x="10" y="10" width="660" height="28" rx="8" fill="var(--border)"/>
+        <rect x="10" y="28" width="660" height="10" fill="var(--border)"/>
+        <circle cx="28" cy="24" r="5" fill="#ef4444"/>
+        <circle cx="44" cy="24" r="5" fill="#f59e0b"/>
+        <circle cx="60" cy="24" r="5" fill="#22c55e"/>
+        <text x="340" y="28" text-anchor="middle" font-size="10" fill="var(--text-muted)">report.html</text>
+
+        <!-- Summary bar -->
+        <rect x="24" y="50" width="300" height="20" rx="4" fill="var(--accent-bg)"/>
+        <text x="34" y="64" font-size="10" font-weight="700" fill="var(--accent-light)">SoulChill E2E Test Report</text>
+
+        <!-- Stats row -->
+        <rect x="24" y="80" width="80" height="40" rx="6" fill="var(--green-bg)" stroke="var(--green)" stroke-width="1"/>
+        <text x="64" y="98" text-anchor="middle" font-size="16" font-weight="900" fill="var(--green)">17</text>
+        <text x="64" y="112" text-anchor="middle" font-size="8" fill="var(--green)">PASSED</text>
+
+        <rect x="114" y="80" width="80" height="40" rx="6" fill="var(--red-bg)" stroke="var(--red)" stroke-width="1"/>
+        <text x="154" y="98" text-anchor="middle" font-size="16" font-weight="900" fill="var(--red)">2</text>
+        <text x="154" y="112" text-anchor="middle" font-size="8" fill="var(--red)">FAILED</text>
+
+        <rect x="204" y="80" width="80" height="40" rx="6" fill="var(--orange-bg)" stroke="var(--orange)" stroke-width="1"/>
+        <text x="244" y="98" text-anchor="middle" font-size="16" font-weight="900" fill="var(--orange)">89%</text>
+        <text x="244" y="112" text-anchor="middle" font-size="8" fill="var(--orange)">PASS RATE</text>
+
+        <rect x="294" y="80" width="80" height="40" rx="6" fill="var(--cyan-bg)" stroke="var(--cyan)" stroke-width="1"/>
+        <text x="334" y="98" text-anchor="middle" font-size="16" font-weight="900" fill="var(--cyan)">3:42</text>
+        <text x="334" y="112" text-anchor="middle" font-size="8" fill="var(--cyan)">DURATION</text>
+
+        <!-- Progress bar -->
+        <rect x="24" y="130" width="356" height="8" rx="4" fill="var(--border)"/>
+        <rect x="24" y="130" width="316" height="8" rx="4" fill="var(--green)"/>
+        <rect x="316" y="130" width="40" height="8" rx="0" fill="var(--red)"/>
+
+        <!-- Test list -->
+        <rect x="24" y="148" width="356" height="16" rx="3" fill="var(--green-bg)"/>
+        <text x="34" y="160" font-size="8" fill="var(--green)">✅ test_tab_navigation</text>
+        <text x="350" y="160" text-anchor="end" font-size="8" fill="var(--text-muted)">12.3s</text>
+
+        <rect x="24" y="168" width="356" height="16" rx="3" fill="var(--green-bg)"/>
+        <text x="34" y="180" font-size="8" fill="var(--green)">✅ test_phone_login</text>
+        <text x="350" y="180" text-anchor="end" font-size="8" fill="var(--text-muted)">28.7s</text>
+
+        <rect x="24" y="188" width="356" height="16" rx="3" fill="var(--red-bg)"/>
+        <text x="34" y="200" font-size="8" fill="var(--red)">❌ test_google_login_then_delete</text>
+        <text x="350" y="200" text-anchor="end" font-size="8" fill="var(--text-muted)">45.1s</text>
+
+        <!-- Right panel: Screenshot -->
+        <rect x="400" y="50" width="256" height="165" rx="6" fill="var(--bg)" stroke="var(--border)" stroke-width="1"/>
+        <text x="528" y="70" text-anchor="middle" font-size="9" font-weight="700" fill="var(--text-muted)">📸 失败截图</text>
+        <!-- Phone mockup -->
+        <rect x="480" y="82" width="96" height="124" rx="12" fill="var(--code-bg)" stroke="var(--border)" stroke-width="1"/>
+        <rect x="486" y="92" width="84" height="104" rx="2" fill="var(--accent-bg)"/>
+        <text x="528" y="140" text-anchor="middle" font-size="20">📱</text>
+        <text x="528" y="160" text-anchor="middle" font-size="8" fill="var(--text-muted)">error screenshot</text>
+        <!-- Log lines -->
+        <text x="415" y="100" font-size="7" fill="var(--text-muted)" font-family="var(--mono)">ERROR: element not found</text>
+        <text x="415" y="112" font-size="7" fill="var(--text-muted)" font-family="var(--mono)">  id="google_continue"</text>
+        <text x="415" y="124" font-size="7" fill="var(--text-muted)" font-family="var(--mono)">  timeout: 15000ms</text>
+        <text x="415" y="136" font-size="7" fill="var(--text-muted)" font-family="var(--mono)">  popups: hasH5PopupClose</text>
+        <text x="415" y="148" font-size="7" fill="var(--red)" font-family="var(--mono)">  → dismissed, still failed</text>
+      </svg>
+    </div>
+  </div>
+
+  <!-- Report Format 2: JUnit XML -->
+  <div class="card" style="margin-bottom:20px;">
+    <h4 style="font-size:17px;">📋 JUnit XML — CI/CD 标准格式</h4>
+    <p style="margin:8px 0 12px;font-size:13px;color:var(--text-muted);">
+      业界标准 XML 格式，可被 Jenkins / GitLab CI / GitHub Actions 直接解析。以下为真实输出（节选）：
+    </p>
+    <pre style="font-size:11.5px;line-height:1.6;">&lt;testsuites tests="7" failures="0" time="783.792"&gt;
+  &lt;testsuite name="maestro-runner" tests="7"
+             timestamp="2026-06-15T16:23:19+08:00"&gt;
+    &lt;testcase name="test_apple_login_then_delete" time="131.896"&gt;
+      &lt;properties&gt;
+        &lt;property name="device.name" value="milo的iPhone"/&gt;
+        &lt;property name="device.platform" value="ios"/&gt;
+      &lt;/properties&gt;
+    &lt;/testcase&gt;
+    &lt;testcase name="test_google_login_then_delete" time="124.172"/&gt;
+    &lt;testcase name="test_snapchat_login_then_delete" time="136.201"/&gt;
+    &lt;testcase name="test_facebook_login_then_delete" time="93.793"/&gt;
+    &lt;testcase name="test_phone_login" time="78.049"/&gt;
+    &lt;testcase name="test_phone_register_recorded" time="182.497"/&gt;
+    &lt;testcase name="test_recorded" time="36.236"/&gt;
+  &lt;/testsuite&gt;
+&lt;/testsuites&gt;</pre>
+    <div style="display:flex;gap:12px;margin-top:12px;flex-wrap:wrap;">
+      <span class="pill">Jenkins 直接解析</span>
+      <span class="pill">GitLab CI 测试报告</span>
+      <span class="pill">GitHub Actions Check</span>
+      <span class="pill">Azure DevOps</span>
+    </div>
+  </div>
+
+  <!-- Report Format 3: Allure -->
+  <div class="card" style="margin-bottom:20px;">
+    <h4 style="font-size:17px;">📊 Allure Results — 企业级测试分析</h4>
+    <p style="margin:8px 0 16px;font-size:13px;color:var(--text-muted);">
+      Allure 是业界最流行的测试报告框架。maestro-runner 自动生成 Allure 兼容数据，含每步截图和环境信息。
+    </p>
+    <div class="svg-arch" style="padding:12px;">
+      <svg viewBox="0 0 680 200" width="680" height="200" xmlns="http://www.w3.org/2000/svg">
+        <!-- Browser frame -->
+        <rect x="10" y="10" width="660" height="180" rx="8" fill="var(--code-bg)" stroke="var(--border)" stroke-width="1.5"/>
+        <rect x="10" y="10" width="660" height="28" rx="8" fill="var(--border)"/>
+        <rect x="10" y="28" width="660" height="10" fill="var(--border)"/>
+        <circle cx="28" cy="24" r="5" fill="#ef4444"/>
+        <circle cx="44" cy="24" r="5" fill="#f59e0b"/>
+        <circle cx="60" cy="24" r="5" fill="#22c55e"/>
+        <text x="340" y="28" text-anchor="middle" font-size="10" fill="var(--text-muted)">Allure Report — allure serve allure-results/</text>
+
+        <!-- Left: Sidebar nav -->
+        <rect x="20" y="45" width="110" height="135" rx="4" fill="var(--bg)"/>
+        <text x="30" y="62" font-size="9" font-weight="700" fill="var(--accent-light)">📊 Overview</text>
+        <text x="30" y="78" font-size="9" fill="var(--text-muted)">📁 Suites</text>
+        <text x="30" y="94" font-size="9" fill="var(--text-muted)">📈 Graphs</text>
+        <text x="30" y="110" font-size="9" fill="var(--text-muted)">⏱ Timeline</text>
+        <text x="30" y="126" font-size="9" fill="var(--text-muted)">🏷 Categories</text>
+        <text x="30" y="142" font-size="9" fill="var(--text-muted)">📎 Attachments</text>
+        <text x="30" y="158" font-size="9" fill="var(--text-muted)">🔄 History</text>
+
+        <!-- Center: Donut chart (100% pass - real data) -->
+        <circle cx="230" cy="112" r="45" fill="none" stroke="var(--green)" stroke-width="12"/>
+        <text x="230" y="108" text-anchor="middle" font-size="18" font-weight="900" fill="var(--text)">100%</text>
+        <text x="230" y="123" text-anchor="middle" font-size="9" fill="var(--text-muted)">7/7 Passed</text>
+        <!-- Legend -->
+        <rect x="200" y="165" width="8" height="8" rx="2" fill="var(--green)"/>
+        <text x="212" y="173" font-size="8" fill="var(--text-muted)">Passed: 7</text>
+
+        <!-- Right: Environment (real data) -->
+        <rect x="320" y="50" width="330" height="125" rx="4" fill="var(--bg)"/>
+        <text x="335" y="68" font-size="9" font-weight="700" fill="var(--text-muted)">🖥 Environment (真实数据)</text>
+        <text x="335" y="84" font-size="9" fill="var(--text-muted)">device.name = <tspan fill="var(--text)">milo的iPhone</tspan></text>
+        <text x="335" y="98" font-size="9" fill="var(--text-muted)">device.platform = <tspan fill="var(--text)">ios</tspan></text>
+        <text x="335" y="112" font-size="9" fill="var(--text-muted)">device.osVersion = <tspan fill="var(--text)">26.5</tspan></text>
+        <text x="335" y="126" font-size="9" fill="var(--text-muted)">runner.version = <tspan fill="var(--text)">1.1.0</tspan></text>
+        <text x="335" y="140" font-size="9" fill="var(--text-muted)">runner.driver = <tspan fill="var(--text)">wda</tspan></text>
+        <text x="335" y="154" font-size="9" fill="var(--text-muted)">framework = <tspan fill="var(--text)">maestro</tspan></text>
+        <!-- Files -->
+        <text x="530" y="68" font-size="9" font-weight="700" fill="var(--text-muted)">📁 Result Files</text>
+        <text x="530" y="84" font-size="8" fill="var(--text-muted)" font-family="var(--mono)">flow-000-result.json</text>
+        <text x="530" y="96" font-size="8" fill="var(--text-muted)" font-family="var(--mono)">flow-001-result.json</text>
+        <text x="530" y="108" font-size="8" fill="var(--text-muted)" font-family="var(--mono)">... (7 files)</text>
+        <text x="530" y="124" font-size="8" fill="var(--text-muted)" font-family="var(--mono)">categories.json</text>
+        <text x="530" y="136" font-size="8" fill="var(--text-muted)" font-family="var(--mono)">environment.properties</text>
+        <text x="530" y="148" font-size="8" fill="var(--text-muted)" font-family="var(--mono)">executor.json</text>
+      </svg>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:12px;flex-wrap:wrap;">
+      <span class="pill">环饼图通过率</span>
+      <span class="pill">趋势历史对比</span>
+      <span class="pill">每步操作截图</span>
+      <span class="pill">时间线视图</span>
+      <span class="pill">分类筛选</span>
+      <span class="pill">设备环境信息</span>
+    </div>
+    <pre style="margin-top:12px;font-size:12px;"><span style="color:var(--text-muted)"># 启动 Allure 交互式报告</span>
+allure serve reports/20260615_162312/allure-results</pre>
+  </div>
+
+  <!-- Real test screenshots -->
+  <h3 style="margin: 28px 0 12px;">真机测试截图（实际运行产出）</h3>
+  <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">每个 case 运行过程中自动截图，以下是 Apple 登录+删号 case 的关键步骤：</p>
+  <div class="card-grid" style="grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));">
+    <div class="card" style="padding:8px;text-align:center;">
+      <img src="reports/20260615_162312/assets/flow-000/cmd-003-A_launched.png" alt="App 启动" style="width:100%;border-radius:8px;border:1px solid var(--border);margin-bottom:8px;" loading="lazy" onerror="this.parentElement.style.display='none'"/>
+      <p style="font-size:11px;">① App 启动</p>
+    </div>
+    <div class="card" style="padding:8px;text-align:center;">
+      <img src="reports/20260615_162312/assets/flow-000/cmd-005-A_login_page.png" alt="登录页" style="width:100%;border-radius:8px;border:1px solid var(--border);margin-bottom:8px;" loading="lazy" onerror="this.parentElement.style.display='none'"/>
+      <p style="font-size:11px;">② 登录页</p>
+    </div>
+    <div class="card" style="padding:8px;text-align:center;">
+      <img src="reports/20260615_162312/assets/flow-000/cmd-008-B_faceid_triggered.png" alt="Face ID" style="width:100%;border-radius:8px;border:1px solid var(--border);margin-bottom:8px;" loading="lazy" onerror="this.parentElement.style.display='none'"/>
+      <p style="font-size:11px;">③ Face ID 触发</p>
+    </div>
+    <div class="card" style="padding:8px;text-align:center;">
+      <img src="reports/20260615_162312/assets/flow-000/cmd-054-D_home_success.png" alt="登录成功" style="width:100%;border-radius:8px;border:1px solid var(--border);margin-bottom:8px;" loading="lazy" onerror="this.parentElement.style.display='none'"/>
+      <p style="font-size:11px;">④ 登录成功到首页</p>
+    </div>
+    <div class="card" style="padding:8px;text-align:center;">
+      <img src="reports/20260615_162312/assets/flow-000/cmd-068-E_deleted.png" alt="账号删除" style="width:100%;border-radius:8px;border:1px solid var(--border);margin-bottom:8px;" loading="lazy" onerror="this.parentElement.style.display='none'"/>
+      <p style="font-size:11px;">⑤ 账号删除成功</p>
+    </div>
+  </div>
+
+  <div class="info-box" style="margin-top:20px;">
+    <span class="ib-icon">📂</span>
+    <div><strong>输出目录结构：</strong><code class="inline-code">reports/&lt;timestamp&gt;/</code> 下包含 <code class="inline-code">report.html</code>（可视化报告）、<code class="inline-code">junit-report.xml</code>（CI 集成）、<code class="inline-code">allure-results/</code>（Allure 数据）、<code class="inline-code">assets/</code>（每步截图）、各 case 运行日志。</div>
+  </div>
+
+  <h3 style="margin: 28px 0 12px;">项目里程碑</h3>
+  <div class="timeline">
+    <div class="tl-item">
+      <div class="tl-date">2026-06-16</div>
+      <div class="tl-title">OpenCV 模板匹配 + 弹窗处理性能优化</div>
+      <div class="tl-desc">图形弹窗识别从 OCR 6-11s 降至模板匹配 ~20ms（实测 conf=0.935）；弹窗链路重排序模板优先；1x 归一化适配 @2x/@3x；自动录屏（ffmpeg + MJPEG）</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-date">2026-06-15</div>
+      <div class="tl-title">工程独立化</div>
+      <div class="tl-desc">内置 maestro-runner 二进制、开放 Skill/Rules、统一规范</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-date">2026-06-12</div>
+      <div class="tl-title">Recorder 步骤编辑</div>
+      <div class="tl-desc">支持插入、修改、删除录制步骤</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-date">2026-06-11</div>
+      <div class="tl-title">弹窗自动关闭 + 性能优化</div>
+      <div class="tl-desc">SDK 内置弹窗处理；WDA 直连优化 22s → 0.9s</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-date">2026-06-08</div>
+      <div class="tl-title">Case Recorder 上线</div>
+      <div class="tl-desc">Web 录制控制台首版，支持 YAML + Python 双格式生成</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-date">更早</div>
+      <div class="tl-title">基础框架搭建</div>
+      <div class="tl-desc">maestro-runner + pytest 集成、OCR 接入、Tab 导航、五种登录方式覆盖</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== QUICKSTART ===== -->
+<section id="quickstart" class="reveal">
+  <h2><span class="sec-icon">🚀</span> 快速上手</h2>
+  <p class="subtitle">5 步开始使用 E2E 测试</p>
+
+  <div class="steps">
+    <div class="step">
+      <div class="step-content">
+        <h5>环境准备</h5>
+        <p>复制 <code class="inline-code">.env.example</code> → <code class="inline-code">.env</code>，填入 <code class="inline-code">APPLE_TEAM_ID</code>（用于 WDA 签名）</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-content">
+        <h5>连接设备</h5>
+        <p>USB 连接 iPhone，确保已信任电脑。运行 <code class="inline-code">xcrun xctrace list devices</code> 确认设备可见</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-content">
+        <h5>安装依赖</h5>
+        <p><code class="inline-code">pip install -r server/requirements.txt</code></p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-content">
+        <h5>运行冒烟测试</h5>
+        <p><code class="inline-code">./scripts/run_e2e.sh -m smoke</code> — 自动启动所有服务并执行冒烟用例</p>
+      </div>
+    </div>
+    <div class="step">
+      <div class="step-content">
+        <h5>开始写 Case / 录制</h5>
+        <p>录制：<code class="inline-code">./scripts/start_recorder.sh</code> → 浏览器打开 <code class="inline-code">http://localhost:3200</code></p>
+      </div>
+    </div>
+  </div>
+
+  <h3 style="margin: 28px 0 12px;">常用命令速查</h3>
+  <div class="cmd-table">
+    <div class="cmd-row">
+      <span class="cmd">./scripts/run_e2e.sh</span>
+      <span class="desc">运行全部测试（YAML + Python）</span>
+    </div>
+    <div class="cmd-row">
+      <span class="cmd">./scripts/run_e2e.sh -m smoke</span>
+      <span class="desc">仅运行冒烟标签用例</span>
+    </div>
+    <div class="cmd-row">
+      <span class="cmd">./scripts/run_e2e.sh pye2e/tests/auth/</span>
+      <span class="desc">运行指定目录下的 Python 用例</span>
+    </div>
+    <div class="cmd-row">
+      <span class="cmd">./scripts/start_recorder.sh</span>
+      <span class="desc">启动录制控制台（:3200）</span>
+    </div>
+    <div class="cmd-row">
+      <span class="cmd">./scripts/start-ui-server.sh</span>
+      <span class="desc">手动启动 UI Server（:3100）</span>
+    </div>
+    <div class="cmd-row">
+      <span class="cmd">bin/maestro-runner serve</span>
+      <span class="desc">手动启动设备驱动服务（:9900）</span>
+    </div>
+  </div>
+
+  <h3 style="margin: 28px 0 12px;">项目结构一览</h3>
+  <pre style="font-size:12.5px; line-height:1.8;">auto-test/
+├── bin/maestro-runner          # Go 编译的设备驱动（内置）
+├── flows/                      # YAML 测试用例
+│   ├── common/                 # 可复用子流程
+│   ├── home/ login/ account/   # 按模块组织
+│   └── recorded/               # Recorder 生成
+├── pye2e/                      # Python 测试
+│   ├── lib/                    # SDK: maestro.py, ocr.py, ui_parser.py
+│   └── tests/auth/ recorded/
+├── recorder/                   # 录制控制台（FastAPI + 前端）
+├── server/                     # UI Server（页面解析 + OCR）
+├── scripts/                    # 运行脚本
+├── drivers/ios/WebDriverAgent/ # WDA 源码
+├── conftest.py                 # pytest 配置 + YAML 自动发现
+├── pytest.ini                  # marker 定义
+└── .env                        # 环境变量</pre>
+</section>
+
+<!-- ===== FAQ ===== -->
+<section id="faq" class="reveal">
+  <h2><span class="sec-icon">❓</span> 常见问题 FAQ</h2>
+  <p class="subtitle">各端同事最关心的问题</p>
+
+  <div class="faq-list">
+    <details class="faq-item" open>
+      <summary>这套测试体系和我日常开发有什么关系？</summary>
+      <div class="faq-answer">
+        <p><strong>iOS 开发：</strong>需要在 UI 控件上添加 <code class="inline-code">accessibilityIdentifier</code>，这是自动化测试能"找到"按钮、输入框等元素的基础。每个新功能上线前加好 ID，测试就能自动覆盖。</p>
+        <p><strong>Android 开发：</strong>当前阶段主要了解体系。后续 Android 接入时需要用 <code class="inline-code">contentDescription</code> 做类似的事情，ID 命名规范已经统一。</p>
+        <p><strong>Web/H5 开发：</strong>H5 弹窗的关闭按钮建议用原生实现 + 加 ID；页面文字尽量用文本节点（不要图片文字），方便 OCR 识别。</p>
+        <p><strong>QA：</strong>你是主要使用者——用 Recorder 录制 case 或手写 YAML，运行测试，查看报告。</p>
+      </div>
+    </details>
+
+    <details class="faq-item">
+      <summary>我不会写代码，能用这个工具吗？</summary>
+      <div class="faq-answer">
+        <p>能。有两种零代码/低代码方式：</p>
+        <p>1. <strong>Case Recorder</strong>：打开浏览器，像正常使用 App 一样操作，系统自动录制生成测试脚本。</p>
+        <p>2. <strong>YAML Flows</strong>：用类似自然语言的 YAML 格式描述测试步骤，无需编程。例如 <code class="inline-code">- tapOn: id: "tab_home"</code> 就是点击首页 Tab。</p>
+      </div>
+    </details>
+
+    <details class="faq-item">
+      <summary>运行一次全量测试需要多久？</summary>
+      <div class="faq-answer">
+        <p>当前 7 个 Python 登录+注销全流程用例约 <strong>13 分钟</strong>。单个冒烟用例（如 Tab 导航）只需十几秒。随着 case 增多，可以通过标签筛选（<code class="inline-code">-m smoke</code>）只跑关键路径。</p>
+      </div>
+    </details>
+
+    <details class="faq-item">
+      <summary>为什么不直接用 Appium？</summary>
+      <div class="faq-answer">
+        <p>Appium 功能全但<strong>搭建复杂</strong>（通常需要 1-2 天），<strong>学习曲线陡峭</strong>（需掌握 WebDriver API + 编程语言），<strong>测试稳定性差</strong>（Flakiness 10-15%，需手动处理等待和同步）。我们的方案搭建只需几分钟，YAML 语法几小时就能上手，弹窗自动关闭让稳定性大幅提升。</p>
+      </div>
+    </details>
+
+    <details class="faq-item">
+      <summary>Midscene.js 用 AI 识别 UI，为什么我们不用？</summary>
+      <div class="faq-answer">
+        <p>Midscene 的 AI 视觉方案确实创新，但在<strong>生产级测试</strong>中有三个顾虑：</p>
+        <p>1. <strong>LLM API 成本</strong>：每次操作都要调用 AI 模型，大量 case 运行费用不低。</p>
+        <p>2. <strong>不确定性</strong>：AI 推理可能偶尔"犯错"，导致测试结果不确定——同一个 case 有时过有时不过。</p>
+        <p>3. <strong>速度</strong>：AI 推理延迟（通常 1-3 秒/步）比确定性定位慢。</p>
+        <p>我们用 PaddleOCR 做局部文字识别（本地推理、确定性强），是一种更务实的 AI 使用方式。</p>
+      </div>
+    </details>
+
+    <details class="faq-item">
+      <summary>能用 Java / JavaScript / Swift 写测试吗？</summary>
+      <div class="faq-answer">
+        <p><strong>能</strong>。maestro-runner 本质是一个 HTTP JSON API 服务（<code class="inline-code">:9900</code>），任何能发 HTTP 请求的语言都可以做 SDK 客户端。当前选择 Python 是因为 pytest 生态和 PaddleOCR 集成，但扩展到 Java（OkHttp + JUnit）、JS（fetch + Vitest）、Swift（URLSession + XCTest）只需封装 HTTP Client，<strong>不需要改动 maestro-runner</strong>。</p>
+      </div>
+    </details>
+
+    <details class="faq-item">
+      <summary>能同时在多台设备上跑吗？</summary>
+      <div class="faq-answer">
+        <p>当前版本支持单台设备。多设备并行是后续规划方向——每台设备运行一个 maestro-runner 实例（不同端口），pytest 通过 <code class="inline-code">xdist</code> 并行调度。</p>
+      </div>
+    </details>
+
+    <details class="faq-item">
+      <summary>如何接入 CI/CD？</summary>
+      <div class="faq-answer">
+        <p>当前支持本地运行。CI 接入路径：Mac mini 作为 Runner → USB 连接真机 → Git hook 或定时任务触发 <code class="inline-code">./scripts/run_e2e.sh</code> → JUnit XML 报告被 CI 系统解析展示。Allure 报告可部署到内部服务器供团队浏览。</p>
+      </div>
+    </details>
+  </div>
+</section>
+
+</main>
+</div>
+
+<footer>
+  <p>SoulChill QA Team &middot; 2026 &middot; E2E Automation Testing</p>
+</footer>
+
+<script>
+(function() {
+  const sections = document.querySelectorAll('section[id]');
+  const navLinks = document.querySelectorAll('#navbar a[href^="#"]');
+
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        navLinks.forEach(l => l.classList.remove('active'));
+        const id = entry.target.id;
+        const link = document.querySelector(`#navbar a[href="#${id}"]`);
+        if (link) link.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-20% 0px -60% 0px' });
+
+  sections.forEach(s => observer.observe(s));
+
+  // Reveal on scroll
+  const reveals = document.querySelectorAll('.reveal');
+  const revealObs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+        revealObs.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.1 });
+  reveals.forEach(r => revealObs.observe(r));
+})();
+
+function toggleTheme() {
+  document.body.classList.toggle('light');
+  const btn = document.querySelector('.theme-toggle');
+  btn.textContent = document.body.classList.contains('light') ? '🌙 暗色主题' : '🌓 切换主题';
+}
+</script>
+</body>
+</html>

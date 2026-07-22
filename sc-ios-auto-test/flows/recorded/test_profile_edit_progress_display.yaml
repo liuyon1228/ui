@@ -1,0 +1,42 @@
+appId: live.soulchill.ios
+tags:
+  - smoke
+---
+# @file: test_profile_edit_progress_display.yaml
+# @description: 个人资料页编辑进度与编辑入口测试用例
+# @framework: maestro-runner YAML Flow
+# @platform: 双平台通用（平台专用: tags 加 ios_only 或 android_only）
+# @recorded_by: liuyong
+# @editor: liuyong
+# @last_modified: 2026-07-13
+# @version: 1.0
+# @copyright: Copyright (c) 2026
+#
+# 用例名称: 个人资料页-顶部-编辑个人资料
+# 前置条件: 用户已登录应用
+# 预期结果: 资料完整度展示正确，可进入编辑页并正常返回
+- tapOn:
+    id: "tab_profile"
+- assertVisible:
+    id: "profile_avatar"
+# CONTAINS：匹配任意「UID: xxxxx」，不绑定具体账号/昵称
+- assertVisible:
+    id: "UID:"
+- tapOn:
+    point: "61%,17%"
+- assertVisible:
+    id: "UID:"
+- assertVisible:
+    id: "Couple"
+# 完整度百分比随账号变化；动态解析请跑 Python case。
+# YAML 无法读 hierarchy，此处仍可能因完整度非 100% 失败。
+- tapOn:
+    id: "100%"
+- assertVisible:
+    id: "Edit Profile"
+- tapOn:
+    id: "setup return arrow icon"
+- tapOn:
+    id: "login back arrow"
+- tapOn:
+    id: "tab_home"

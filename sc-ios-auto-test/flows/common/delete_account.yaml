@@ -1,0 +1,40 @@
+appId: ${APP_ID}
+tags:
+  - util
+---
+# 注销账号子流程
+# 前置条件: 已在首页（id: home_page 可见）
+# 流程: 我 → 设置 → 注销账号 → 等待倒计时 → 立即注销 → 确认注销 → OK
+
+- tapOn:
+    id: "tab_profile"
+- runScript:
+    file: sleep.js
+    env:
+      SLEEP_MS: "1000"
+- tapOn:
+    id: "settings_button"
+- extendedWaitUntil:
+    visible:
+      id: "settings_page"
+    timeout: 5000
+
+- swipe:
+    direction: UP
+    duration: 500
+- tapOn: "注销账号"
+
+- assertVisible: "注销账号"
+- runScript: sleep_10s.js
+
+- tapOn: "立即注销"
+
+- extendedWaitUntil:
+    visible: "确认注销"
+    timeout: 5000
+- tapOn: "确认注销"
+
+- extendedWaitUntil:
+    visible: "OK"
+    timeout: 10000
+- tapOn: "OK"

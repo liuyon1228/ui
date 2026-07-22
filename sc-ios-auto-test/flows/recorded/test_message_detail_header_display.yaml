@@ -1,0 +1,65 @@
+appId: live.soulchill.ios
+tags:
+  - smoke
+---
+# @file: test_message_detail_header_display.yaml
+# @description: 消息详情页顶部展示与设置面板测试用例
+# @framework: maestro-runner YAML Flow
+# @platform: 双平台通用（平台专用: tags 加 ios_only 或 android_only）
+# @recorded_by: liuyong
+# @editor: liuyong
+# @last_modified: 2026-07-21
+# @version: 1.1
+# @copyright: Copyright (c) 2026
+#
+# 用例名称: 消息详情页顶部展示
+# 前置条件: 用户已登录应用
+# 预期结果: 详情页顶部元素展示正常，设置面板可打开并关闭，可正常返回
+
+# Step 1: 进入消息列表（等待筛选 Tab，确认列表加载完成）
+- tapOn:
+    id: "Message"
+- extendedWaitUntil:
+    visible:
+      id: "All"
+    timeout: 10000
+
+# Step 2: 打开第一个会话（点行中部 50%,20%，避开左侧头像与右侧时间区）
+- tapOn:
+    point: "50%,20%"
+- extendedWaitUntil:
+    visible:
+      id: "chat nav setting white"
+    timeout: 10000
+
+# Step 3: 验证详情页顶部元素
+- assertVisible:
+    id: "chat title remark white"
+- assertVisible:
+    id: "chat nav setting white"
+
+# Step 4: 点击备注标题（验证可点击）
+- tapOn:
+    id: "chat title remark white"
+
+# Step 5: 打开设置面板并取消
+- tapOn:
+    id: "chat nav setting white"
+- extendedWaitUntil:
+    visible:
+      id: "Cancel"
+    timeout: 10000
+- tapOn:
+    id: "Cancel"
+- extendedWaitUntil:
+    visible:
+      id: "chat nav setting white"
+    timeout: 10000
+
+# Step 6: 返回消息列表（等待筛选 Tab 确认已回到列表页）
+- tapOn:
+    id: "setup return arrow icon"
+- extendedWaitUntil:
+    visible:
+      id: "All"
+    timeout: 10000

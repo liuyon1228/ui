@@ -1,0 +1,41 @@
+appId: ${APP_ID}
+tags:
+  - smoke
+  - message
+order: 35
+---
+# M01 消息列表 Tab 筛选展示
+# 原用例: 显示 ALL、好友、官方 tab；默认显示 ALL-tab
+# 钉钉文档编号: M01 | 用例名: test_message_tab_filter_display
+#
+# 手动录制补全步骤:
+#   1. ./sc start  或  ./scripts/start_recording.sh --platform android
+#   2. 浏览器打开 http://localhost:3200 → Start
+#   3. 在设备上: 点击 tab_message → 点击各筛选 Tab
+#   4. Save 保存为 test_message_tab_filter_display（会同步更新本文件）
+#
+# 运行:
+#   ./scripts/run_e2e.sh flows/message/test_message_tab_filter_display.yaml
+#   ./scripts/run_e2e.sh --platform=android flows/message/test_message_tab_filter_display.yaml
+
+- launchApp:
+    appId: ${APP_ID}
+
+- extendedWaitUntil:
+    visible:
+      id: tab_message
+    timeout: 20000
+
+- runFlow: ../common/goto_message_tab.yaml
+
+# ALL / 好友 / 官方 Tab 可见
+- assertVisible:
+    id: message_tab_all
+- assertVisible:
+    id: message_tab_friend
+- assertVisible:
+    id: message_tab_official
+
+# 默认选中 ALL（需 App 设置 accessibility ID: message_tab_all_selected）
+- assertVisible:
+    id: message_tab_all_selected

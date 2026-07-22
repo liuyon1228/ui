@@ -1,0 +1,35 @@
+appId: live.soulchill.ios
+tags:
+  - smoke
+---
+# @file: test_profile_nickname_display_updated.yaml
+# @description: 个人主页昵称修改与展示更新测试用例
+# @framework: maestro-runner YAML Flow
+# @platform: 双平台通用（平台专用: tags 加 ios_only 或 android_only）
+# @recorded_by: liuyong
+# @editor: liuyong
+# @last_modified: 2026-07-13
+# @version: 1.0
+# @copyright: Copyright (c) 2026
+#
+# 用例名称: 个人主页-昵称-修改昵称
+# 前置条件: 用户已登录应用
+# 预期结果: 昵称修改后展示更新；成功修改后尽量恢复原昵称
+- tapOn:
+    id: "tab_profile"
+- tapOn:
+    point: "58%,17%"
+- extendedWaitUntil:
+    visible:
+      id: "header name edit icon"
+    timeout: 10000
+- tapOn:
+    id: "header name edit icon"
+- eraseText: 50
+- inputText: "test"
+- tapOn:
+    id: "Save"
+- extendedWaitUntil:
+    visible:
+      id: "header name edit icon"
+    timeout: 10000
