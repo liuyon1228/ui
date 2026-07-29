@@ -1,0 +1,26 @@
+# 认证相关测试数据（示例）
+login:
+  valid:
+    # 实际值优先从 .env 的 TEST_PHONE / TEST_PASSWORD 读取
+    phone_override: null
+    password_override: null
+  invalid:
+    phone: "0000000000"
+    password: "wrong-password"
+
+schemas:
+  login_success:
+    type: object
+    required: [ec]
+    properties:
+      ec:
+        type: integer
+      em:
+        type: string
+      data:
+        type: object
+        properties:
+          token:
+            type: string
+          access_token:
+            type: string

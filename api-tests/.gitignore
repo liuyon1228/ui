@@ -1,0 +1,17 @@
+.env
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+reports/
+*.log
+.DS_Store
+allure-results/
+allure-report/
+htmlcov/
+.coverage
+dist/
+*.egg-info/
