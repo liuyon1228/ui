@@ -14,15 +14,34 @@ _PROJECT_ROOT = Path(__file__).resolve().parents[1]
 _ENV_FILE = _PROJECT_ROOT / ".env"
 
 
+def _parse_env_line(line: str) -> tuple[str, str] | None:
+    """解析一行 .env，返回 (key, value)；注释/空行返回 None。
+
+    支持 `export KEY=value`、引号包裹的值、以及未加引号时的行内注释。
+    """
+    line = line.strip()
+    if not line or line.startswith("#") or "=" not in line:
+        return None
+    if line.startswith("export "):
+        line = line[len("export ") :]
+    key, value = line.split("=", 1)
+    key = key.strip()
+    value = value.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"'):
+        # 引号内的 # 属于值本身，直接去掉外层引号
+        value = value[1:-1]
+    elif "#" in value:
+        value = value.split("#", 1)[0].strip()
+    return (key, value) if key else None
+
+
 def _read_env_file(key: str, default: str = "") -> str:
     if not _ENV_FILE.exists():
         return default
     for line in _ENV_FILE.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if line and not line.startswith("#") and "=" in line:
-            k, v = line.split("=", 1)
-            if k.strip() == key:
-                return v.strip()
+        parsed = _parse_env_line(line)
+        if parsed and parsed[0] == key:
+            return parsed[1]
     return default
 
 
@@ -98,13 +117,10 @@ def load_dotenv_into_environ() -> dict[str, str]:
     if not _ENV_FILE.exists():
         return loaded
     for line in _ENV_FILE.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if not line or line.startswith("#") or "=" not in line:
+        parsed = _parse_env_line(line)
+        if not parsed:
             continue
-        key, value = line.split("=", 1)
-        key = key.strip()
-        value = value.strip()
-        if key:
-            os.environ.setdefault(key, value)
-            loaded[key] = value
+        key, value = parsed
+        os.environ.setdefault(key, value)
+        loaded[key] = value
     return loaded

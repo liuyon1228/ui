@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 import logging
+import re
 import time
 from typing import Any, Mapping
-from urllib.parse import urljoin
+from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
 
 import requests
 from requests import Response, Session
@@ -29,6 +30,11 @@ _SENSITIVE_KEYS = frozenset(
         "sms_code",
         "verify_code",
     }
+)
+
+_QUERY_SECRET_RE = re.compile(
+    r"\b(" + "|".join(re.escape(k) for k in sorted(_SENSITIVE_KEYS)) + r")=[^&\s'\"]*",
+    re.IGNORECASE,
 )
 
 
@@ -74,13 +80,18 @@ class APIResponse:
     def ok(self) -> bool:
         return self._response.ok
 
+    @property
+    def safe_url(self) -> str:
+        """脱敏后的 URL，用于日志与报错。"""
+        return _redact_url(self.url)
+
     def json(self) -> Any:
         if not self._json_parsed:
             try:
                 self._json = self._response.json()
             except ValueError as exc:
                 raise APIError(
-                    f"响应不是合法 JSON: {self.method} {self.url}",
+                    f"响应不是合法 JSON: {self.method} {self.safe_url}",
                     status_code=self.status_code,
                     response=self,
                     cause=exc,
@@ -93,7 +104,7 @@ class APIResponse:
             self._response.raise_for_status()
         except requests.HTTPError as exc:
             raise APIError(
-                f"HTTP {self.status_code}: {self.method} {self.url}",
+                f"HTTP {self.status_code}: {self.method} {self.safe_url}",
                 status_code=self.status_code,
                 response=self,
                 cause=exc,
@@ -122,10 +133,11 @@ class APIClient:
         adapter = HTTPAdapter(max_retries=0)
         self._session.mount("http://", adapter)
         self._session.mount("https://", adapter)
+        # 不预置 Content-Type：由 requests 按 json=/data= 自动推断，
+        # 否则表单请求会被错误标记为 application/json
         self._session.headers.update(
             {
                 "Accept": "application/json",
-                "Content-Type": "application/json",
                 "User-Agent": "ScUi-API-Tests/1.0",
             }
         )
@@ -174,6 +186,7 @@ class APIClient:
         if not idempotent:
             max_attempts = 1
 
+        safe_url = _redact_url(url)
         last_error: BaseException | None = None
         for attempt in range(max_attempts):
             started = time.perf_counter()
@@ -181,7 +194,7 @@ class APIClient:
                 logger.info(
                     "[REQ] %s %s params=%s json=%s (attempt %s/%s)",
                     method_upper,
-                    url,
+                    safe_url,
                     _safe_preview(params),
                     _safe_preview(json),
                     attempt + 1,
@@ -202,7 +215,7 @@ class APIClient:
                 logger.info(
                     "[RESP] %s %s status=%s elapsed=%.0fms body=%s",
                     method_upper,
-                    url,
+                    safe_url,
                     resp.status_code,
                     resp.elapsed_ms,
                     _safe_preview(_preview_body(resp)),
@@ -213,16 +226,16 @@ class APIClient:
                 logger.warning(
                     "[REQ-FAIL] %s %s attempt=%s error=%s",
                     method_upper,
-                    url,
+                    safe_url,
                     attempt + 1,
-                    exc,
+                    _redact_text(str(exc)),
                 )
                 if attempt >= max_attempts - 1:
                     break
                 time.sleep(min(2 ** attempt, 5))
 
         raise APIError(
-            f"请求失败: {method_upper} {url}",
+            f"请求失败: {method_upper} {safe_url}",
             cause=last_error,
         )
 
@@ -240,6 +253,23 @@ class APIClient:
 
     def delete(self, path: str, **kwargs: Any) -> APIResponse:
         return self.request("DELETE", path, **kwargs)
+
+
+def _redact_url(url: str) -> str:
+    """脱敏 URL query 中的敏感参数。"""
+    parts = urlsplit(url)
+    if not parts.query:
+        return url
+    pairs = parse_qsl(parts.query, keep_blank_values=True)
+    redacted = [
+        (key, "***" if key.lower() in _SENSITIVE_KEYS else value) for key, value in pairs
+    ]
+    return urlunsplit(parts._replace(query=urlencode(redacted)))
+
+
+def _redact_text(text: str) -> str:
+    """脱敏任意文本中形如 key=value 的敏感片段（如三方异常里回显的 URL）。"""
+    return _QUERY_SECRET_RE.sub(lambda m: f"{m.group(1)}=***", text)
 
 
 def _preview_body(resp: APIResponse) -> Any:

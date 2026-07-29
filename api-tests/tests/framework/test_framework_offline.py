@@ -37,12 +37,15 @@ from lib.case_title import short_case_title
 from lib.data_loader import load_case_data
 
 
+RECEIVED: dict[str, str] = {}
+
+
 class _Handler(BaseHTTPRequestHandler):
     def log_message(self, *_args) -> None:
         return
 
     def do_GET(self) -> None:  # noqa: N802
-        if self.path == "/health":
+        if self.path.startswith("/health"):
             self._json(200, {"ec": 0, "data": {"status": "up"}})
             return
         self.send_response(404)
@@ -50,8 +53,14 @@ class _Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:  # noqa: N802
         length = int(self.headers.get("Content-Length", 0))
-        payload = json.loads(self.rfile.read(length).decode() or "{}")
+        raw = self.rfile.read(length).decode()
+        RECEIVED["content_type"] = self.headers.get("Content-Type", "")
+        RECEIVED["body"] = raw
+        if self.path == "/form":
+            self._json(200, {"ec": 0})
+            return
         if self.path == "/api/v1/auth/login":
+            payload = json.loads(raw or "{}")
             if payload.get("password") == "ok":
                 self._json(200, {"ec": 0, "data": {"token": "tok_abc123"}})
             else:
@@ -126,6 +135,51 @@ def test_client_assert_and_log_redaction(mock_base_url, caplog):
     joined = "\n".join(caplog.messages)
     assert "secret-pass-xyz" not in joined
     assert "password" in joined and "***" in joined
+    client.close()
+
+
+@pytest.mark.smoke
+@pytest.mark.order(0)
+def test_url_query_secret_redacted(mock_base_url, caplog):
+    """
+    用例名称: 框架-URL 查询参数脱敏
+    预期结果: params 与 URL 内联的 token 都不出现在日志
+    """
+    client = APIClient(base_url=mock_base_url, timeout=3, retries=0)
+    with caplog.at_level(logging.INFO, logger="lib.api_client"):
+        client.get("/health", params={"token": "SEC_PARAM_TOK"})
+        client.get("/health?token=SEC_URL_TOK")
+
+    joined = "\n".join(caplog.messages)
+    assert "SEC_PARAM_TOK" not in joined
+    assert "SEC_URL_TOK" not in joined
+    client.close()
+
+
+@pytest.mark.smoke
+@pytest.mark.order(0)
+def test_form_post_content_type(mock_base_url):
+    """
+    用例名称: 框架-表单请求 Content-Type 正确
+    预期结果: data= 表单不被误标为 application/json
+    """
+    client = APIClient(base_url=mock_base_url, timeout=3, retries=0)
+    client.post("/form", data={"a": "1", "b": "2"})
+    assert RECEIVED["content_type"].startswith("application/x-www-form-urlencoded")
+    assert RECEIVED["body"] == "a=1&b=2"
+    client.close()
+
+
+@pytest.mark.smoke
+@pytest.mark.order(0)
+def test_json_post_content_type(mock_base_url):
+    """
+    用例名称: 框架-JSON 请求 Content-Type 正确
+    预期结果: json= 请求自动带 application/json
+    """
+    client = APIClient(base_url=mock_base_url, timeout=3, retries=0)
+    client.post("/form", json={"a": 1})
+    assert RECEIVED["content_type"].startswith("application/json")
     client.close()
 
 

@@ -45,14 +45,15 @@ echo "BASE_URL    : ${BASE_URL:-"(from .env / default)"}"
 echo "HTML report : $HTML_REPORT"
 echo
 
+# set -e 下需显式兜住非零退出码，否则用例失败时不会归档报告
+exit_code=0
 python -m pytest \
   --rootdir="$PROJECT_DIR" \
   -c "$PROJECT_DIR/pytest.ini" \
   --tb=short \
   --html="$HTML_REPORT" \
   --self-contained-html \
-  "$@"
-exit_code=$?
+  "$@" || exit_code=$?
 
 # 无论成败都同步最新报告，便于打开排查
 if [[ -f "$HTML_REPORT" ]]; then

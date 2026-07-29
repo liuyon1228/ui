@@ -14,7 +14,7 @@ def assert_status(resp: APIResponse, expected: int | Iterable[int]) -> APIRespon
     expected_set = {expected} if isinstance(expected, int) else set(expected)
     assert resp.status_code in expected_set, (
         f"期望 HTTP {expected_set}，实际 {resp.status_code}；"
-        f"{resp.method} {resp.url}；body={resp.text[:500]}"
+        f"{resp.method} {resp.safe_url}；body={resp.text[:500]}"
     )
     return resp
 

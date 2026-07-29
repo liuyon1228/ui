@@ -22,6 +22,7 @@ api-tests/
 ├── data/                   # 测试数据 / Schema
 │   └── auth.yaml
 ├── tests/                  # 用例（按域分子目录）
+│   ├── framework/          # 框架离线自检（本地 mock server，不依赖外网）
 │   ├── smoke/
 │   └── auth/
 ├── scripts/
@@ -58,6 +59,9 @@ chmod +x scripts/run_tests.sh
 常用命令：
 
 ```bash
+# 框架自检（不依赖外部服务，改完 lib/ 后建议先跑）
+./scripts/run_tests.sh tests/framework -v
+
 # 全部用例
 ./scripts/run_tests.sh
 
@@ -106,6 +110,12 @@ def test_xxx(fresh_client):
 
 ## 设计说明
 
-- **安全**：密钥只放 `.env`（已 gitignore），示例文件不含真实口令。
+- **安全**：密钥只放 `.env`（已 gitignore），示例文件不含真实口令；请求/响应日志会对 `password`、`token` 等字段以及 URL 查询参数自动脱敏。
 - **可维护**：域 API 与用例分离；断言集中在 `lib/assertions.py`。
 - **稳定**：缺环境 / 连不上 / 404 未接入时 `pytest.skip`，避免骨架阶段整批失败。
+- **重试**：仅 `GET/HEAD/OPTIONS` 自动重试（次数由 `REQUEST_RETRIES` 控制），非幂等请求不重试以免重复下单类副作用。
+
+### `.env` 书写规则
+
+支持 `export KEY=value`、引号包裹（`KEY="a b"`）和未加引号时的行内注释（`KEY=15  # 说明`）。
+值中若含 `#`，请用引号包裹。
